@@ -1,7 +1,8 @@
 'use strict';
 
 // ============================================================
-// 12. PAPAN PRODUKSI UTAMA (7 KOLOM + BANNER KELENGKAPAN + FILTER)
+// 19. PAPAN PRODUKSI UTAMA V6 + FILTER BAGIAN (GELOMBANG 3)
+//     (7 KOLOM + BANNER KELENGKAPAN + FILTER AREA + FILTER PRIORITAS)
 // ============================================================
 
 (function initPapanUtama() {
@@ -10,6 +11,7 @@
   window.renderPapan = function renderPapan(el) {
     if (!state.ppView) state.ppView = 'BOARD';
     if (!state.ppFilter) state.ppFilter = 'ALL';
+    if (!state.ppAreaFilter) state.ppAreaFilter = 'ALL';
     if (typeof state.ppQuery !== 'string') state.ppQuery = '';
     if (!state.ppArea) state.ppArea = 'Flexo';
     if (!state.ppMachine) state.ppMachine = 'Mesin 1';
@@ -32,6 +34,21 @@
     const shiftInfo = PP.SHIFTS[PP.config.shiftAktif || 1];
     const q = state.ppQuery.trim().toLowerCase();
 
+    // Tampilkan bar filter area hanya jika akun bisa melihat lebih dari 1 area
+    const availableAreas = Array.isArray(PP.AREAS) ? PP.AREAS : [];
+    const showAreaBar = availableAreas.length > 1;
+    const isValidArea = availableAreas.some(a => a.id === state.ppAreaFilter);
+    const areaFilter = (showAreaBar && isValidArea) ? state.ppAreaFilter : 'ALL';
+
+    const visibleAreas = areaFilter === 'ALL'
+      ? availableAreas
+      : availableAreas.filter(a => a.id === areaFilter);
+
+    // Saring JO sesuai area yang dipilih (aman juga saat availableAreas kosong untuk QC/Logistik)
+    const scopedReadyJos = (areaFilter === 'ALL' || visibleAreas.length === 0)
+      ? readyJos
+      : readyJos.filter(jo => PP.resolveAreaMachine(jo).area === areaFilter);
+
     const cocok = jo => {
       if (q) {
         const hay = `${jo.flight_no} ${jo.job_order_no} ${jo.customer_name} ${jo.item_name} ${jo.size_spec} ${jo.spec_route} ${jo.mesin} ${jo.po_customer || ''}`.toLowerCase();
@@ -39,11 +56,11 @@
       }
       if (state.ppFilter === 'TELAT') return PP.safeLate(jo);
       if (state.ppFilter === 'BERHENTI') return PP.isStoppedJo(jo);
-      if (['P1','P2','P3','P4'].includes(state.ppFilter)) return PP.safePrio(jo) === state.ppFilter;
+      if (['P1', 'P2', 'P3', 'P4'].includes(state.ppFilter)) return PP.safePrio(jo) === state.ppFilter;
       return true;
     };
 
-    const filteredJos = readyJos.filter(cocok);
+    const filteredJos = scopedReadyJos.filter(cocok);
     const machineMap = PP.buildMachineData(readyJos);
 
     // Data JO yang masih menunggu di halaman Kelengkapan
@@ -73,17 +90,32 @@
       </div>
     ` : '';
 
-    const p1Count = readyJos.filter(j => PP.safePrio(j) === 'P1').length;
-    const lateCount = readyJos.filter(PP.safeLate).length;
+    const p1Count = scopedReadyJos.filter(j => PP.safePrio(j) === 'P1').length;
+    const lateCount = scopedReadyJos.filter(PP.safeLate).length;
     let stoppedM = 0, totalM = 0, usedHours = 0;
-    PP.AREAS.forEach(a => a.machines.forEach(m => {
+    visibleAreas.forEach(a => a.machines.forEach(m => {
       totalM++;
       const d = machineMap[`${a.id}::${m}`];
+      if (!d) return;
       if (d.stopped) stoppedM++;
       usedHours += Math.min(d.totalJam, kap);
     }));
-    const utilPct = Math.round((usedHours / (totalM * kap)) * 100);
-    const screenJalur = PP.config.areas['Screen Print'].jalur;
+    const utilPct = totalM > 0 ? Math.round((usedHours / (totalM * kap)) * 100) : 0;
+    const screenJalur = (PP.config.areas && PP.config.areas['Screen Print']) ? PP.config.areas['Screen Print'].jalur : 1;
+
+    const areaCount = (id) => readyJos.filter(jo => PP.resolveAreaMachine(jo).area === id).length;
+
+    const areaBarHtml = showAreaBar ? `
+      <div class="pp-area-bar">
+        <span class="pp-area-lbl">Filter Bagian:</span>
+        <button type="button" class="pp-chip ${areaFilter === 'ALL' ? 'active' : ''}" data-pp-area-filter="ALL">Semua Area (${readyJos.length})</button>
+        ${availableAreas.map(a => `
+          <button type="button" class="pp-chip ${areaFilter === a.id ? 'active' : ''}" data-pp-area-filter="${PP.safeEsc(a.id)}">
+            ${PP.safeEsc(a.id)} (${areaCount(a.id)})
+          </button>
+        `).join('')}
+      </div>
+    ` : '';
 
     const renderJoCol = (no, title, sub, stageKey) => {
       const list = filteredJos
@@ -154,7 +186,7 @@
     const renderAreaCol = area => {
       let jalan = 0, berhenti = 0, totalJo = 0;
       const tiles = area.machines.map(m => {
-        const d = machineMap[`${area.id}::${m}`];
+        const d = machineMap[`${area.id}::${m}`] || { running: null, queue: [], stopped: false, totalJam: 0 };
         const mState = d.stopped ? 'berhenti' : (d.running ? 'jalan' : 'kosong');
         if (mState === 'jalan') jalan++;
         if (mState === 'berhenti') berhenti++;
@@ -174,7 +206,7 @@
               <span class="pp-dot pp-dot-${mState}"></span>
             </div>
             <div class="pp-mrow pp-mjo">
-              <span class="pp-trunc" style="color:${mState==='berhenti'?'var(--pp-err-tx)':mState==='kosong'?'var(--pp-muted)':'var(--pp-ink)'}">
+              <span class="pp-trunc" style="color:${mState === 'berhenti' ? 'var(--pp-err-tx)' : mState === 'kosong' ? 'var(--pp-muted)' : 'var(--pp-ink)'}">
                 ${runJo ? PP.safeEsc(runJo.flight_no || runJo.job_order_no) : 'Kosong'}
               </span>
               ${runJo ? `<span class="pp-p pp-${runP}">${runP}</span>` : ''}
@@ -200,23 +232,23 @@
       <div class="pp-wrap">
         <div class="pp-head">
           <div>
-            <div class="pp-subline">${shiftInfo.label} (${shiftInfo.rentang}) · Screen Jalur = ${screenJalur} · Konfirmasi Laptop Aktif</div>
+            <div class="pp-subline">${shiftInfo.label} (${shiftInfo.rentang}) · Screen Jalur = ${screenJalur} · Fokus Area: <strong>${areaFilter === 'ALL' ? 'Semua Area' : PP.safeEsc(areaFilter)}</strong></div>
             <h2 class="pp-title">Papan Produksi</h2>
           </div>
           <div class="pp-kpis">
-            <button type="button" class="pp-kpi ${state.ppFilter==='ALL'?'active':''}" data-pp-filter="ALL">
+            <button type="button" class="pp-kpi ${state.ppFilter === 'ALL' ? 'active' : ''}" data-pp-filter="ALL">
               <div class="pp-kpi-lbl">JO di Papan</div>
-              <div class="pp-kpi-val pp-tnum">${readyJos.length}</div>
+              <div class="pp-kpi-val pp-tnum">${scopedReadyJos.length}</div>
             </button>
-            <button type="button" class="pp-kpi ${state.ppFilter==='P1'?'active':''}" data-pp-filter="P1">
+            <button type="button" class="pp-kpi ${state.ppFilter === 'P1' ? 'active' : ''}" data-pp-filter="P1">
               <div class="pp-kpi-lbl">P1 Kritis</div>
               <div class="pp-kpi-val pp-tnum" style="color:var(--pp-err-tx)">${p1Count}</div>
             </button>
-            <button type="button" class="pp-kpi ${state.ppFilter==='TELAT'?'active':''}" data-pp-filter="TELAT">
+            <button type="button" class="pp-kpi ${state.ppFilter === 'TELAT' ? 'active' : ''}" data-pp-filter="TELAT">
               <div class="pp-kpi-lbl">Telat</div>
               <div class="pp-kpi-val pp-tnum" style="color:var(--pp-err-tx)">${lateCount}</div>
             </button>
-            <button type="button" class="pp-kpi ${state.ppFilter==='BERHENTI'?'active':''}" data-pp-filter="BERHENTI">
+            <button type="button" class="pp-kpi ${state.ppFilter === 'BERHENTI' ? 'active' : ''}" data-pp-filter="BERHENTI">
               <div class="pp-kpi-lbl">Mesin Berhenti</div>
               <div class="pp-kpi-val pp-tnum" style="color:var(--pp-warn-tx)">${stoppedM}</div>
             </button>
@@ -232,19 +264,20 @@
         <div class="pp-toolbar">
           <input type="search" id="ppSearch" class="pp-input" placeholder="Cari Flight, No. JO, Customer, Spec..." value="${PP.safeEsc(state.ppQuery)}" style="min-width:220px">
           <div class="pp-chips">
-            ${['ALL','P1','P2','P3','P4'].map(p => `
-              <button type="button" class="pp-chip ${state.ppFilter===p?'active':''}" data-pp-filter="${p}">${p==='ALL'?'Semua':p}</button>
+            ${['ALL', 'P1', 'P2', 'P3', 'P4'].map(p => `
+              <button type="button" class="pp-chip ${state.ppFilter === p ? 'active' : ''}" data-pp-filter="${p}">${p === 'ALL' ? 'Semua' : p}</button>
             `).join('')}
           </div>
           <div class="pp-spacer"></div>
           <select id="ppShiftSel" class="pp-select">
-            <option value="1" ${PP.config.shiftAktif===1?'selected':''}>Shift 1 (07.00)</option>
-            <option value="2" ${PP.config.shiftAktif===2?'selected':''}>Shift 2 (13.00)</option>
-            <option value="3" ${PP.config.shiftAktif===3?'selected':''}>Shift 3 (19.00)</option>
+            <option value="1" ${PP.config.shiftAktif === 1 ? 'selected' : ''}>Shift 1 (07.00)</option>
+            <option value="2" ${PP.config.shiftAktif === 2 ? 'selected' : ''}>Shift 2 (13.00)</option>
+            <option value="3" ${PP.config.shiftAktif === 3 ? 'selected' : ''}>Shift 3 (19.00)</option>
           </select>
           <button type="button" class="btn btn-sm" id="ppBtnRumus">⚙ Ubah Rumus</button>
         </div>
 
+        ${areaBarHtml}
         ${searchWaitHintHtml}
 
         <div class="pp-legend">
@@ -257,12 +290,12 @@
           <span><span class="pp-dot pp-dot-jalan"></span> Jalan</span>
           <span><span class="pp-dot pp-dot-berhenti"></span> Berhenti</span>
           <span><span class="pp-dot pp-dot-kosong"></span> Kosong</span>
-          <span style="margin-left:auto">Klik kotak mesin untuk antrean · Klik kartu JO untuk detail &amp; konfirmasi</span>
+          <span style="margin-left:auto">Klik kotak mesin untuk antrean · Klik kartu JO untuk detail di panel kanan</span>
         </div>
 
         <div class="pp-board">
           ${renderJoCol(1, 'Antre', 'Siap, menunggu masuk mesin', 'ANTRE')}
-          ${PP.AREAS.map(renderAreaCol).join('')}
+          ${visibleAreas.map(renderAreaCol).join('')}
           ${renderJoCol(6, 'Quality Control', 'Dicek sebelum packing', 'QC')}
           ${renderJoCol(7, 'Logistik / Packing', 'Packing dan siap kirim', 'LOGISTIK')}
         </div>
@@ -288,6 +321,13 @@
       btn.onclick = () => {
         const val = btn.dataset.ppFilter;
         state.ppFilter = (state.ppFilter === val && val !== 'ALL') ? 'ALL' : val;
+        renderPapan(el);
+      };
+    });
+
+    el.querySelectorAll('[data-pp-area-filter]').forEach(btn => {
+      btn.onclick = () => {
+        state.ppAreaFilter = btn.dataset.ppAreaFilter;
         renderPapan(el);
       };
     });
@@ -321,8 +361,10 @@
     }
 
     const openRumus = () => PP.openFormulaSettingsModal(() => renderPapan(el));
-    document.getElementById('ppBtnRumus').onclick = openRumus;
-    document.getElementById('ppBtnRumusKpi').onclick = openRumus;
+    const btnRumus = document.getElementById('ppBtnRumus');
+    const btnRumusKpi = document.getElementById('ppBtnRumusKpi');
+    if (btnRumus) btnRumus.onclick = openRumus;
+    if (btnRumusKpi) btnRumusKpi.onclick = openRumus;
 
     el.querySelectorAll('[data-pp-open-area]').forEach(btn => {
       btn.onclick = () => {

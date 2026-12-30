@@ -101,6 +101,34 @@
     };
   }
 
+  // Tarik seluruh data JO dari Supabase (per 1000 baris) khusus saat Ekspor CSV / Hitung Laporan Penuh
+  async function fetchAllJobsForExport(opts = {}) {
+    if (!sb || !online) return { rows: [], error: 'Offline' };
+    const maxRows = Math.max(1000, Number(opts.maxRows) || 20000); // batas aman pengambilan data
+    const all = [];
+
+    for (let from = 0; from < maxRows; from += 1000) {
+      const { data, error } = await sb
+        .from('job_orders')
+        .select('*')
+        .order('delivery_date', { ascending: true })
+        .order('job_order_no')
+        .range(from, from + 999);
+
+      if (error) {
+        console.error('[PTBAL_CLOUD] fetchAllJobsForExport err:', error);
+        return { rows: [], error: error.message };
+      }
+      all.push(...data);
+      if (data.length < 1000) break;
+    }
+
+    return {
+      rows: all.map(mapDbToJo),
+      error: null
+    };
+  }
+
   function mergeJobs(cur, rows) {
     const byNo = new Map((cur.jos || []).map(j => [j.job_order_no, j]));
     const changedByOthers = rows.some(r => {

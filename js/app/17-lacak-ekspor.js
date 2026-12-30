@@ -4,26 +4,42 @@
 // 10. LAYAR 6: LACAK PER FLIGHT & HISTORI / EKSPOR GR2
 // ============================================================
 
-function exportGr2Csv() {
-  const rows = state.jos.filter(j => j.terkirim || j.steps.some(s => s.status === 'SELESAI'));
-  const headers = ['Job Order No.','Flight Number','P.O Customer','Customer','Item Code','Qty Produksi','Qty Baik Akhir','Status Web','Status ECOUNT','Mesin','Tgl Kirim'];
+async function exportGr2Csv() {
+  const ds = (typeof getFullJosDataset === 'function')
+    ? await getFullJosDataset(true)
+    : { rows: state.jos, fromCloud: false };
+
+  const rows = (ds.rows || []).filter(j =>
+    j.terkirim || (Array.isArray(j.steps) && j.steps.some(s => s.status === 'SELESAI'))
+  );
+  const headers = [
+    'Job Order No.', 'Flight Number', 'P.O Customer', 'Customer',
+    'Item Code', 'Qty Produksi', 'Qty Baik Akhir', 'Status Web',
+    'Status ECOUNT', 'Mesin', 'Tgl Kirim'
+  ];
+  const escCsv = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const csv = [
-    headers.join(','),
+    headers.map(escCsv).join(','),
     ...rows.map(j => [
-      j.job_order_no, j.flight_no, j.po_customer, `"${j.customer_name.replace(/"/g,'""')}"`,
-      j.item_code, j.qty_produksi, j.terkirim ? j.qty_baik_akhir : 0,
+      j.job_order_no, j.flight_no, j.po_customer, j.customer_name,
+      j.item_code, j.qty_produksi, j.terkirim ? (j.qty_baik_akhir || 0) : 0,
       j.terkirim ? 'TERKIRIM (SIAP GR2)' : getBoardColumn(j).toUpperCase(),
       j.progress_ecount, j.mesin, fmtDate(j.delivery_date)
-    ].join(','))
+    ].map(escCsv).join(','))
   ].join('\n');
+
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = url;
   a.download = `Rekonsiliasi_GR2_PTBAL_${TODAY_ISO}.csv`;
   a.click();
-  addLog('EKSPOR GR2', 'CSV', `Unduh CSV rekonsiliasi GR2 (${rows.length} baris).`);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  const labelSumber = ds.fromCloud ? 'Cloud Penuh' : 'Memori Lokal';
+  addLog('EKSPOR GR2', 'CSV', `Unduh CSV rekonsiliasi GR2 (${rows.length} baris, ${labelSumber}).`);
   saveState();
-  showToast(`CSV Rekonsiliasi GR2 (${rows.length} baris) berhasil diunduh.`);
+  showToast(`CSV Rekonsiliasi GR2 (${rows.length} baris · ${labelSumber}) berhasil diunduh.`);
 }
 
 function renderLacak(el, embeddedInHistori = false) {

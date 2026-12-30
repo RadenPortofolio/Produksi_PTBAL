@@ -77,5 +77,6 @@
     signOut,
     forceRefresh,
     fetchArchivePage,
+    fetchAllJobsForExport,
     getArchiveRecentDays: () => ARCHIVE_RECENT_DAYS
   };
