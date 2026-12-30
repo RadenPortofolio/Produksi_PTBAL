@@ -1,0 +1,351 @@
+/* =========================================================
+   07. HALAMAN KELENGKAPAN (KARTU BERSIH + MODAL MATERIAL)
+   ========================================================= */
+
+/* Seksi pemisah prioritas (P1, P2, P3, P4) */
+.kel-prio-sec {
+  margin-bottom: 18px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--pp-col-jo, #F3E6E8);
+  border: 1px solid var(--pp-border, #EFE1E3);
+}
+.kel-prio-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 9px;
+  border-bottom: 1.5px solid var(--pp-border, #EFE1E3);
+}
+.kel-prio-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.kel-prio-title {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--pp-ink, #231A20);
+  line-height: 1.2;
+}
+.kel-prio-sub {
+  display: block;
+  font-size: 11.5px;
+  color: var(--pp-muted, #6E5D64);
+  margin-top: 2px;
+}
+.kel-prio-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--pp-muted, #6E5D64);
+  background: var(--pp-surface, #FFFFFF);
+  border: 1px solid var(--pp-border, #EFE1E3);
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+.kel-prio-meta strong {
+  color: var(--pp-ink, #231A20);
+}
+
+/* Grid kartu bersih (sama seperti kartu Antre di Papan Produksi) */
+.kel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+.kel-card-clean {
+  margin-bottom: 0 !important;
+  cursor: pointer;
+}
+
+/* Badge status kecil */
+.kel-st {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.kel-st-belum {
+  background: var(--pp-surface-2, #FFF8F8);
+  color: var(--pp-muted, #6E5D64);
+  border: 1px solid var(--pp-border, #EFE1E3);
+}
+.kel-st-tahan {
+  background: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #FCD34D;
+}
+
+/* ---- MODAL DETAIL JO KHUSUS KELENGKAPAN ---- */
+.kel-det-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--pp-ink, #231A20);
+}
+.kel-det-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--pp-border, #EFE1E3);
+}
+.kel-det-modal-lbl {
+  font-size: 15px;
+  font-weight: 800;
+}
+.kel-det-x {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--pp-border, #EFE1E3);
+  background: var(--pp-surface, #FFFFFF);
+  color: var(--pp-ink, #231A20);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.kel-det-x:hover {
+  background: var(--pp-surface-2, #FFF8F8);
+}
+
+.kel-det-hero-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.kel-det-flight {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--pp-accent, #B50E1B);
+  letter-spacing: -0.01em;
+}
+.kel-det-jo-sub {
+  font-size: 12.5px;
+  color: var(--pp-muted, #6E5D64);
+  margin-top: 2px;
+}
+
+/* Grid 3 kolom info utama */
+.kel-det-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  .kel-det-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.kel-det-box {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--pp-surface-2, #FFF8F8);
+  border: 1px solid var(--pp-border, #EFE1E3);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.kel-det-k {
+  font-size: 11px;
+  color: var(--pp-muted, #6E5D64);
+  font-weight: 600;
+}
+.kel-det-v {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--pp-ink, #231A20);
+  line-height: 1.3;
+}
+.kel-det-v.is-dur {
+  color: var(--pp-info-tx, #1D4ED8);
+}
+.kel-det-v.is-late {
+  color: var(--pp-err-tx, #B50E1B);
+}
+
+/* Kotak Rumus Waktu Produksi */
+.kel-det-rumus {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #FDF2F4;
+  border: 1px solid #F3D4D9;
+}
+.kel-det-rumus-t {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--pp-accent, #B50E1B);
+  margin-bottom: 3px;
+}
+.kel-det-rumus-v {
+  font-size: 12.5px;
+  color: var(--pp-ink, #231A20);
+  line-height: 1.45;
+}
+
+/* Kotak Rute Proses */
+.kel-det-route-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--pp-surface-2, #FFF8F8);
+  border: 1px solid var(--pp-border, #EFE1E3);
+}
+.kel-det-route-v {
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--pp-ink, #231A20);
+}
+
+/* Seksi Pengganti: KONFIRMASI KELENGKAPAN MATERIAL */
+.kel-det-mat-sec {
+  margin-top: 2px;
+}
+.kel-det-mat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.kel-det-sec-title {
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: var(--pp-muted, #6E5D64);
+}
+.kel-det-mat-card {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--pp-surface, #FFFFFF);
+  border: 1.5px solid var(--pp-border, #EFE1E3);
+}
+.kel-det-mat-desc {
+  font-size: 12.5px;
+  color: var(--pp-muted, #6E5D64);
+  margin-bottom: 8px;
+}
+.kel-det-mat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.kel-det-mat-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--pp-surface-2, #FFF8F8);
+  border: 1px solid var(--pp-border, #EFE1E3);
+  font-size: 12.5px;
+}
+.kel-dot-bullet {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pp-accent, #B50E1B);
+  flex: none;
+}
+
+.kel-hold-note {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #FEF3C7;
+  color: #92400E;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.kel-det-mat-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.kel-det-mat-btns .btn {
+  flex: 1;
+  min-width: 150px;
+  justify-content: center;
+}
+
+/* Kotak Peringatan Konfirmasi Yakin (inline di dalam modal) */
+.kel-confirm-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #FFFBEB;
+  border: 1.5px solid #F59E0B;
+  color: #78350F;
+}
+.kel-confirm-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.kel-warn-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #FEF3C7;
+  color: #B45309;
+  font-size: 16px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.kel-confirm-sub {
+  font-size: 12px;
+  line-height: 1.45;
+  margin-top: 4px;
+}
+.kel-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.kel-det-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 10px;
+  border-top: 1px solid var(--pp-border, #EFE1E3);
+}
+
+/* Fallback overlay jika openModal bawaan tidak ada */
+.kel-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(20, 12, 16, 0.52);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.kel-modal-dialog {
+  width: 100%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--pp-surface, #FFFFFF);
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}

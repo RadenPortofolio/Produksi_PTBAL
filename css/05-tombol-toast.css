@@ -1,0 +1,155 @@
+/* =========================================================
+   05. PERBAIKAN TOMBOL HOVER, SERAGAM KARTU, & TOAST 5 DETIK
+   ========================================================= */
+
+/* 1. Perbaikan global tombol agar tidak berubah putih saat hover */
+.btn:hover:not(:disabled) {
+  background: var(--bal-red-soft, #FCE4E7);
+  border-color: var(--bal-red, #B50E1B);
+  color: var(--bal-red, #B50E1B);
+}
+
+.btn-primary,
+body .btn-primary {
+  background: linear-gradient(135deg, #C1121F, #9B0E18) !important;
+  border-color: #9B0E18 !important;
+  color: #FFFFFF !important;
+}
+.btn-primary:hover:not(:disabled),
+body .btn-primary:hover:not(:disabled),
+.btn-primary:active:not(:disabled) {
+  background: linear-gradient(135deg, #A30E19, #790610) !important;
+  border-color: #790610 !important;
+  color: #FFFFFF !important;
+  filter: none;
+}
+
+.btn-ok,
+.pp-btn-ok {
+  background: #15803D !important;
+  border-color: #15803D !important;
+  color: #FFFFFF !important;
+}
+.btn-ok:hover:not(:disabled),
+.pp-btn-ok:hover:not(:disabled) {
+  background: #166534 !important;
+  border-color: #166534 !important;
+  color: #FFFFFF !important;
+}
+
+.btn-warn {
+  background: #D97706 !important;
+  border-color: #D97706 !important;
+  color: #FFFFFF !important;
+}
+.btn-warn:hover:not(:disabled) {
+  background: #B45309 !important;
+  border-color: #B45309 !important;
+  color: #FFFFFF !important;
+}
+
+.btn-err {
+  background: #DC2626 !important;
+  border-color: #DC2626 !important;
+  color: #FFFFFF !important;
+}
+.btn-err:hover:not(:disabled) {
+  background: #B91C1C !important;
+  border-color: #B91C1C !important;
+  color: #FFFFFF !important;
+}
+
+.pp-btn-danger {
+  background: var(--bal-surface, #FFFFFF) !important;
+  border-color: #FCA5A5 !important;
+  color: #B50E1B !important;
+}
+.pp-btn-danger:hover:not(:disabled) {
+  background: #FEE2E2 !important;
+  border-color: #B50E1B !important;
+  color: #991B1B !important;
+}
+
+/* 2. Penyeragaman kotak & kartu di seluruh halaman (kecuali Input JO) */
+body:not([data-page="input"]) .card,
+body:not([data-page="input"]) .kpi-card,
+body:not([data-page="input"]) .action-card,
+body:not([data-page="input"]) .d-stat,
+body:not([data-page="input"]) .d-jo {
+  border-radius: 14px !important;
+  border: 1px solid var(--bal-line, #EFE1E3);
+  box-shadow: var(--bal-shadow, 0 4px 14px rgba(121, 6, 16, 0.05));
+  transition: transform .13s ease, border-color .15s ease, box-shadow .15s ease;
+}
+body:not([data-page="input"]) .kpi-card:hover,
+body:not([data-page="input"]) .action-card:hover,
+body:not([data-page="input"]) .d-stat:hover,
+body:not([data-page="input"]) .d-jo:hover {
+  border-color: var(--bal-red, #B50E1B);
+  transform: translateY(-1px);
+  box-shadow: var(--bal-shadow-hover, 0 8px 20px rgba(121, 6, 16, 0.1));
+}
+
+/* 3. Toast Batalkan 5 detik (angka 0/5 dtk + garis progres kuning) */
+.toast.pp-toast-5s {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: 14px !important;
+}
+.pp-toast-timer {
+  font-size: 11.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #FACC15;
+  white-space: nowrap;
+}
+.pp-toast-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.pp-toast-fill {
+  height: 100%;
+  width: 0%;
+  background: #FACC15;
+  transition: width 0.08s linear;
+}
+.toast-undo:hover {
+  background: #FDE047 !important;
+  color: #1A1200 !important;
+}
+
+/* 4. Pembatas 10 baris otomatis & tombol Lihat Lebih Banyak (Template Global) */
+.pp-row-hidden {
+  display: none !important;
+}
+
+.pp-list-more-btn {
+  width: 100%;
+  margin: 10px 0 16px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--bal-red, #B50E1B);
+  background: var(--bal-surface, #FFFFFF);
+  color: var(--bal-red, #B50E1B);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: var(--bal-shadow, 0 4px 12px rgba(121, 6, 16, 0.05));
+  transition: background .15s ease, color .15s ease, transform .12s ease;
+}
+.pp-list-more-btn:hover {
+  background: var(--bal-red, #B50E1B);
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}

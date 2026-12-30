@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>PT Berlian Artha Label — Sistem Tracking &amp; Jadwal Produksi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+<link rel="stylesheet" href="css/01-dasar.css">
+<link rel="stylesheet" href="css/02-dashboard-hp.css">
+<link rel="stylesheet" href="css/03-mode-hp.css">
+
+<!-- PTBAL_REDESIGN_V6_CSS_START -->
+<link rel="stylesheet" href="css/04-redesign-v6.css" id="ptbal-redesign-v6">
+<link rel="stylesheet" href="css/05-tombol-toast.css">
+<link rel="stylesheet" href="css/06-papan-produksi.css">
+<link rel="stylesheet" href="css/07-kelengkapan.css">
+<link rel="stylesheet" href="css/08-v8-tl-hp-histori.css">
+<!-- PTBAL_REDESIGN_V6_CSS_END -->
+
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-brand">
+      <img id="brandLogo" alt="PT Berlian Artha Label">
+      <div class="sb-sub">
+        <span class="sb-sub-dot"></span>
+        <span>Sistem Produksi &amp; Jadwal JO</span>
+      </div>
+    </div>
+    <nav class="sb-nav" id="sbNav" aria-label="Menu utama"></nav>
+    <div class="sb-foot">
+      <div class="role-locked-card" id="roleLockedBox">
+        <div class="rl-name" id="sbUserName">PT BAL · Memuat...</div>
+        <div class="rl-role" id="sbUserRole">Terkunci sesuai Akun</div>
+        <div class="rl-mail" id="sbUserEmail"></div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="sb-foot-btn" id="btnTheme" title="Ubah Tema">Mode Gelap</button>
+        <button class="sb-foot-btn" id="btnLogoutSidebar" title="Keluar dari akun" style="color:var(--err-text)">Keluar</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="tb-left">
+        <h1 class="tb-title" id="pageTitle">Dashboard</h1>
+        <span class="badge b-neu tnum" id="tbDate"></span>
+      </div>
+      <div class="tb-right">
+        <button class="btn btn-sm notif-btn" id="btnNotifBell" title="Notifikasi Realtime" aria-label="Notifikasi Realtime">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+          <span>Notif</span>
+          <span class="notif-dot" id="notifBadge" style="display:none">0</span>
+        </button>
+        <button class="btn btn-sm" id="btnTvMode">Mode TV</button>
+        <button class="btn btn-sm btn-primary" id="btnQuickHp">Mode HP</button>
+      </div>
+    </header>
+    <main class="content" id="appMain"></main>
+  </div>
+</div>
+
+<nav class="mobile-bar" id="mobileBar" aria-label="Navigasi ponsel"></nav>
+
+<div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+  <div class="modal" id="modalBox"></div>
+</div>
+<div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+<script src="./js/cloud/01-pengaturan-data.js"></script>
+<script src="./js/cloud/02-login.js"></script>
+<script src="./js/cloud/03-ambil-data.js"></script>
+<script src="./js/cloud/04-realtime.js"></script>
+<script src="./js/cloud/05-simpan-data.js"></script>
+<script src="./js/cloud/06-sesi-mulai.js"></script>
+<script src="./js/cloud/07-aksi-keluar.js"></script>
+<script src="./js/app/01-logo.js"></script>
+<script src="./js/app/02-konstanta-helper.js"></script>
+<script src="./js/app/03-data-notifikasi.js"></script>
+<script src="./js/app/04-simpan-toast-modal.js"></script>
+<script src="./js/app/05-scan-baca-jo.js"></script>
+<script src="./js/app/06-menu-navigasi.js"></script>
+<script src="./js/app/07-dashboard.js"></script>
+<script src="./js/app/08-input-jo.js"></script>
+<script src="./js/app/09-tab-antrean-histori.js"></script>
+<script src="./js/app/10-laporan.js"></script>
+<script src="./js/app/11-akun.js"></script>
+<script src="./js/app/12a-rumus-durasi.js"></script>
+<script src="./js/app/12b-papan-helper.js"></script>
+<script src="./js/app/12c-papan-detail-mesin.js"></script>
+<script src="./js/app/12d-papan-modal-jo.js"></script>
+<script src="./js/app/12e-toast-undo.js"></script>
+<script src="./js/app/12f-batas-daftar.js"></script>
+<script src="./js/app/12-papan-produksi.js"></script>
+<script src="./js/app/13-detail-jo.js"></script>
+<script src="./js/app/14-impor-excel.js"></script>
+<script src="./js/app/15-antrean-kesiapan.js"></script>
+<script src="./js/app/15b-kelengkapan-kartu.js"></script>
+<script src="./js/app/16-mode-hp.js"></script>
+<script src="./js/app/17-lacak-ekspor.js"></script>
+<script src="./js/app/18-render-utama.js"></script>
+<script src="./js/app/19-redesign-v6.js"></script>
+<script src="./js/app/05b-scan-pojok-kanan.js"></script>
+<script src="./js/app/16b-histori-tahap.js"></script>
+<script src="./js/app/18b-hp-ramah-tl.js"></script>
+<script src="./js/app/19a-hak-akses-divisi.js"></script>
+<script src="./js/app/20-mulai-aplikasi.js"></script>
+</body>
+</html>
