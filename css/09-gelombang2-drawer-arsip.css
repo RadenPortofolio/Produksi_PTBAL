@@ -1,0 +1,78 @@
+/* =========================================================
+   09. PANEL SAMPING (DRAWER), FILTER BAGIAN, & TAB ARSIP
+   ========================================================= */
+
+/* --- 1. Panel Samping Kanan (Drawer) untuk Detail JO & Arsip --- */
+/* Mendukung jika class "is-drawer" dipasang di backdrop maupun di .modal */
+.modal-backdrop.is-drawer {
+  justify-content: flex-end;
+  align-items: stretch;
+  padding: 0;
+}
+
+.modal-backdrop.is-drawer .modal,
+.modal.is-drawer {
+  width: min(560px, 100%); /* ubah 560px jika ingin panel lebih lebar/sempit */
+  max-width: 560px;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  border-radius: 16px 0 0 16px;
+  border-right: none;
+  border-top: none;
+  border-bottom: none;
+  padding: 20px 22px;
+  overflow-y: auto;
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.24);
+  animation: ptbalDrawerSlideIn 0.18s ease-out;
+}
+
+@keyframes ptbalDrawerSlideIn {
+  from { transform: translateX(36px); opacity: 0.7; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+
+/* Di layar HP, drawer otomatis memenuhi lebar layar */
+@media (max-width: 640px) {
+  .modal-backdrop.is-drawer .modal,
+  .modal.is-drawer {
+    width: 100%;
+    max-width: 100%;
+    border-radius: 0;
+    padding: 16px;
+  }
+}
+
+/* --- 2. Bar Filter Bagian (Area) di Papan Produksi --- */
+.pp-area-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--pp-surface, var(--surface, #FFFFFF));
+  border: 1px solid var(--pp-border, var(--border, #EFE1E3));
+  box-shadow: var(--bal-shadow, 0 4px 12px rgba(121, 6, 16, 0.05));
+}
+
+.pp-area-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--pp-muted, var(--text-muted, #6E5D64));
+  margin-right: 4px;
+  white-space: nowrap;
+}
+
+/* --- 3. Bar Navigasi Halaman Tab Arsip Terkirim (Cloud) --- */
+.arsip-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border, #EFE1E3);
+}

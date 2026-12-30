@@ -105,10 +105,17 @@ function openModal(html, opts = {}) {
 }
 
 function closeModal() {
-  if (document.getElementById('modalJoCamWrap')) stopCamera();
+  // Matikan kamera jika modal scan lama (#modalJoCamWrap) atau modal v8 (#v8LiveWrap) terbuka
+  const hasCamWrap = document.getElementById('modalJoCamWrap') || document.getElementById('v8LiveWrap');
+  if (hasCamWrap && typeof stopCamera === 'function') stopCamera();
+
   const backdrop = document.getElementById('modalBackdrop');
-  backdrop.classList.remove('open', 'is-drawer');
-  document.getElementById('modalBox').innerHTML = '';
+  const box = document.getElementById('modalBox');
+  if (backdrop) backdrop.classList.remove('open', 'is-drawer');
+  if (box) {
+    box.classList.remove('is-drawer');
+    box.innerHTML = '';
+  }
 }
 
 document.getElementById('modalBackdrop').addEventListener('click', (e) => {

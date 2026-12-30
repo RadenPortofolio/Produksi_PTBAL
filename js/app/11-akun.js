@@ -54,7 +54,7 @@ function renderAkun(el) {
             <tr><td><strong>Master Account</strong></td><td>Semua</td><td>Semua Menu + Hapus JO</td><td><span class="badge b-ok">Full Akses + Hapus JO</span></td></tr>
             <tr><td><strong>Admin / TL PPIC</strong></td><td>PPIC</td><td>Dashboard, Papan, Input JO, Antrean, Histori, Laporan</td><td><span class="badge b-info">Tambah &amp; Ubah JO</span></td></tr>
             <tr><td><strong>Tim Produksi / Finishing / QC / Gudang</strong></td><td>Lantai Pabrik</td><td>Mode HP &amp; Histori (langsung masuk sesuai akun)</td><td><span class="badge b-work">Update Status JO Saja</span></td></tr>
-            <tr><td><strong>Sales / CS</strong></td><td>Sales</td><td>Dashboard &amp; Histori Lacak Flight</td><td><span class="badge b-neu">Baca Saja</span></td></tr>
+            <tr><td><strong>Sales / CS</strong></td><td>Sales</td><td>Dashboard, Papan Produksi, Antrean &amp; Histori (Lacak JO)</td><td><span class="badge b-neu">Baca Saja</span></td></tr>
             <tr><td><strong>TV Display</strong></td><td>TV</td><td>Papan Produksi Layar Penuh</td><td><span class="badge b-neu">Baca Saja</span></td></tr>
           </tbody>
         </table>

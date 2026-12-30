@@ -40,8 +40,7 @@ function renderKesiapan(el) {
           <strong style="font-size:15px">Gerbang Kesiapan Material — Khusus Tim Produksi</strong>
           <div class="jo-meta">1 ketuk <strong>✓ SIAP</strong> langsung dorong JO ke Antrean Mesin. Jika bahan/plat/sampel kurang, tekan <strong>! TAHAN</strong> agar PPIC tahu alasannya &amp; JO cadangan naik otomatis.</div>
         </div>
-        ${state.role === 'ppic' ? `<span class="badge b-info">Mode Bantu / Override PPIC</span>` : `<span class="badge b-ok">Wewenang Tim Produksi</span>`}
-      </div>
+        ${state.role === 'ppic' ? `<span class="badge b-info">Mode Bantu / Override PPIC</span>` : (canAct ? `<span class="badge b-ok">Wewenang Tim Produksi</span>` : `<span class="badge b-neu">Baca-Saja</span>`)}
     </div>
 
     <div class="toolbar">

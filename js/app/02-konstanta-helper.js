@@ -18,7 +18,7 @@ const ROLES = [
   { id: 'finishing', label: 'Tim Finishing',          divisi: 'Finishing', menus: ['hp','histori'] },
   { id: 'qc',        label: 'Tim QC',                 divisi: 'QC',        menus: ['hp','histori'] },
   { id: 'gudang',    label: 'Tim Gudang',             divisi: 'Gudang',    menus: ['hp','histori'] },
-  { id: 'sales',     label: 'Sales / CS',             divisi: 'Sales',     menus: ['dashboard','histori'] },
+  { id: 'sales',     label: 'Sales / CS (Baca-Saja)', divisi: 'Sales',     menus: ['dashboard','papan','antrean','histori'] },
   { id: 'tv',        label: 'TV Display (Baca-Saja)', divisi: 'TV',        menus: ['papan'] },
 ];
 

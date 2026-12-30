@@ -99,7 +99,10 @@
     const isTlFin  = role === 'finishing';
     const isTlQc   = role === 'qc';
     const isTlLog  = role === 'gudang';
+    const isSales  = role === 'sales';
+    const isTv     = role === 'tv';
     const isFloorTl = isTlProd || isTlFin || isTlQc || isTlLog;
+    const isReadOnly = isSales || isTv;
 
     // Area produksi khusus TL Produksi (Woven / Flexo / Screen Print / Ultra Sonic / ALL)
     const prodArea = isTlProd ? normalizeAreaName(`${mesinTxt} ${prof.divisi || ''} ${prof.full_name || ''}`) : 'ALL';
@@ -120,6 +123,8 @@
     else if (isTlFin) badgeLabel = 'TL Finishing';
     else if (isTlQc) badgeLabel = 'TL QC';
     else if (isTlLog) badgeLabel = 'TL Logistik / Gudang';
+    else if (isSales) badgeLabel = 'Sales / CS (Baca-Saja)';
+    else if (isTv) badgeLabel = 'TV Display (Baca-Saja)';
 
     return {
       role,
@@ -130,10 +135,14 @@
       isTlFin,
       isTlQc,
       isTlLog,
+      isSales,
+      isTv,
       isFloorTl,
+      isReadOnly,
       prodArea,
       stepDivisi,
       badgeLabel,
+
       // Hak aksi spesifik
       canInputJo: isMaster || isPpicAdmin,
       canCheckMaterial: isMaster || isPpicMaterial,
@@ -182,6 +191,8 @@
     if (acc.isPpicMaterial) return ['kelengkapan', 'dashboard', 'papan', 'antrean', 'histori', 'laporan', 'akun', 'hp'];
     if (acc.isTlProd) return ['papan', 'antrean', 'histori', 'hp', 'akun'];
     if (acc.isTlFin || acc.isTlQc || acc.isTlLog) return ['papan', 'histori', 'hp', 'akun'];
+    if (acc.isSales) return ['dashboard', 'papan', 'antrean', 'histori'];
+    if (acc.isTv) return ['papan'];
     return typeof origGetAllowedMenus === 'function' ? origGetAllowedMenus() : ['dashboard'];
   };
 
@@ -218,12 +229,28 @@
       state.jos = origJos;
     }
 
-    if (!el || state.ppView === 'DETAIL') return;
+    if (!el) return;
 
-    // Sembunyikan tombol Ubah Rumus & Kelengkapan jika bukan haknya
+    // Di halaman Detail Mesin, sembunyikan tombol Ubah Rumus jika bukan haknya
+    if (state.ppView === 'DETAIL') {
+      if (!acc.canEditFormula) {
+        const bDetRumus = el.querySelector('#ppDetailRumus');
+        if (bDetRumus) bDetRumus.style.display = 'none';
+      }
+      return;
+    }
+
+    // Sembunyikan tombol Ubah Rumus & matikan klik kartu KPI Kapasitas Shift jika bukan haknya
     if (!acc.canEditFormula) {
       const bRumus = el.querySelector('#ppBtnRumus');
       if (bRumus) bRumus.style.display = 'none';
+
+      const bRumusKpi = el.querySelector('#ppBtnRumusKpi');
+      if (bRumusKpi) {
+        bRumusKpi.onclick = null;
+        bRumusKpi.style.cursor = 'default';
+        bRumusKpi.setAttribute('aria-disabled', 'true');
+      }
     }
     if (!acc.canCheckMaterial && !acc.isPpicAdmin) {
       const bKel = el.querySelector('#ppGoKelengkapan');
@@ -255,6 +282,11 @@
       const headSub = el.querySelector('.pp-subline');
       if (headSub) {
         headSub.innerHTML = `<span class="v8-role-pill">${esc(acc.badgeLabel)}</span> · Mode Pantau Seluruh Produksi (Konfirmasi dilakukan TL masing-masing divisi)`;
+      }
+    } else if (acc.isReadOnly) {
+      const headSub = el.querySelector('.pp-subline');
+      if (headSub) {
+        headSub.innerHTML = `<span class="v8-role-pill">${esc(acc.badgeLabel)}</span> · Mode Pantau Baca-Saja (Tidak dapat mengubah data)`;
       }
     }
   };

@@ -258,10 +258,14 @@
     };
 
     const pilihJo = joNo => {
-      if (typeof playScanBeep === 'function') playScanBeep();
       closeAll();
-      if (typeof onPickedCallback === 'function') onPickedCallback(joNo);
-      else if (typeof handleScannedCode === 'function') handleScannedCode(joNo, targetPage || 'hp');
+      if (typeof onPickedCallback === 'function') {
+        if (typeof playScanBeep === 'function') playScanBeep();
+        onPickedCallback(joNo);
+      } else if (typeof handleScannedCode === 'function') {
+        // handleScannedCode() sudah memanggil playScanBeep() sendiri di baris awal
+        handleScannedCode(joNo, targetPage || 'hp');
+      }
     };
 
     const tampilkanHasil = (parsed) => {
