@@ -195,7 +195,7 @@ function renderAntrean(el) {
   const fTinta = pakaiTinta ? (state.antreanTinta || 'SEMUA') : 'SEMUA';
   const diArea = active.filter(j => area === 'Semua' || areaJo(j) === area);
   const diMesin = diArea.filter(j => !mObj || PP.idMesinJo(j) === mObj.id);
-  const katTinta = j => PP.pakaiTinta(j) ? PP.kategoriTinta(j.tinta) : '';
+  const katTinta = j => PP.pakaiTinta(j) ? PP.kategoriTinta(PP.tintaJo(j)) : '';
   const cntTinta = k => diMesin.filter(j => k === 'SEMUA' || katTinta(j) === k).length;
 
   const list = diMesin.filter(j => fTinta === 'SEMUA' || katTinta(j) === fTinta).sort((a,b) => {
@@ -233,7 +233,16 @@ function renderAntrean(el) {
     ${pakaiTinta ? `
       <div class="chip-group" style="margin-bottom:14px" aria-label="Sortir tinta">
         <strong style="font-size:13px;align-self:center">Tinta:</strong>
-        ${[['SEMUA','Semua'],['HITAM','Hitam'],['PUTIH','Putih'],['LAIN','Warna lainnya'],['BELUM','Belum diisi']].map(([k,l]) => `<button class="chip ${fTinta===k?'active':''}" data-ant-tinta="${k}">${l} (${cntTinta(k)})</button>`).join('')}
+        ${[['SEMUA','Semua'],['HITAM','Hitam'],['PUTIH','Putih'],['LAIN','Warna lainnya'],['BELUM','Tidak Ada Tinta']].map(([k,l]) => `<button class="chip ${fTinta===k?'active':''}" data-ant-tinta="${k}">${l} (${cntTinta(k)})</button>`).join('')}
+      </div>` : ''}
+    ${pakaiTinta && fTinta !== 'BELUM' && cntTinta('BELUM') > 0 ? `
+      <div class="tn-info" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
+        <span>Ada <strong>${cntTinta('BELUM')} JO</strong> yang tintanya tidak terdeteksi otomatis dari nama item.</span>
+        <button type="button" class="btn btn-sm" data-ant-tinta="BELUM">Lihat Daftar Tidak Ada Tinta</button>
+      </div>` : ''}
+    ${fTinta === 'BELUM' ? `
+      <div class="tn-info">
+        Daftar JO area cetak tanpa kata kunci <strong>Hitam/Black</strong> atau <strong>Putih/White</strong> pada nama itemnya. Biarkan kosong jika tidak perlu, atau pilih warna bila memakai tinta khusus.
       </div>` : ''}
     ${['HITAM','PUTIH','LAIN'].includes(fTinta) ? (() => {
       const cocok = semuaMesin.filter(m => m.aktif && PP.TINTA_AREAS.includes(m.area) && (area === 'Semua' || m.area === area) && PP.kategoriTinta(m.tinta) === fTinta);
@@ -275,16 +284,23 @@ function renderAntrean(el) {
             list.map((j, idx) => {
               const pr = calcPriority(j, state.priorityDays);
               const checked = !!state.antreanSelected[j.job_order_no];
+              // --- PERUBAHAN 1: Baca tinta otomatis dari nama item ---
+              const tintaAktif = PP.tintaJo(j);
+              const isAutoTinta = !PP.normTinta(j.tinta) && !!tintaAktif;
               return `<tr>
                 ${canEditSchedule ? `<td><input type="checkbox" data-chk-jo="${esc(j.job_order_no)}" ${checked?'checked':''}></td>` : ''}
                 <td class="tnum"><strong>#${idx+1}</strong></td>
                 <td><strong>${esc(j.flight_no)}</strong><div class="jo-meta tnum">${esc(j.job_order_no)}</div></td>
+                <!-- --- PERUBAHAN 2: Kolom Tinta memakai tintaAktif + badge Auto --- -->
                 <td>${!PP.pakaiTinta(j) ? '<span class="jo-meta">Tanpa tinta</span>' : canEditSchedule ? `
-                  <select class="select tn-sel" data-tinta-jo="${esc(j.job_order_no)}" aria-label="Tinta ${esc(j.job_order_no)}">
-                    <option value="">Belum diisi</option>
-                    ${[...new Set(['Hitam', 'Putih', PP.normTinta(j.tinta)].filter(Boolean))].map(t => `<option ${PP.normTinta(j.tinta)===t?'selected':''}>${esc(t)}</option>`).join('')}
-                    <option value="__LAIN">Warna lainnya...</option>
-                  </select>` : PP.tintaBadge(j.tinta)}</td>
+                  <div style="display:flex;align-items:center;gap:5px">
+                    <select class="select tn-sel" data-tinta-jo="${esc(j.job_order_no)}" aria-label="Tinta ${esc(j.job_order_no)}">
+                      <option value="" ${!tintaAktif ? 'selected' : ''}>Tidak ada tinta</option>
+                      ${[...new Set(['Hitam', 'Putih', tintaAktif].filter(Boolean))].map(t => `<option value="${esc(t)}" ${tintaAktif===t?'selected':''}>${esc(t)}</option>`).join('')}
+                      <option value="__LAIN">Warna lainnya...</option>
+                    </select>
+                    ${isAutoTinta ? `<span class="badge b-neu" title="Terdeteksi otomatis dari nama item">Auto</span>` : ''}
+                  </div>` : `${PP.tintaBadge(tintaAktif)}${isAutoTinta ? ' <span class="jo-meta">(Auto)</span>' : ''}`}</td>
                 <td style="white-space:nowrap">${PP.idMesinJo(j).startsWith('00') ? '<span class="badge b-warn">Belum diatur</span>' : `<strong>${esc(PP.idMesinJo(j))}</strong>${PP.infoMesin(PP.idMesinJo(j)).aktif ? '' : '<div class="tn-warn">mesin nonaktif</div>'}`}</td>
                 <td><span class="badge b-${pr.toLowerCase()}">${pr}</span> ${j.manualPriority?'<span class="badge b-neu">Manual</span>':''}</td>
                 <td><strong>${esc(j.customer_name)}</strong><div class="jo-meta">${esc(j.item_name)}</div></td>

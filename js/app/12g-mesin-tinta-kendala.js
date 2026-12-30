@@ -92,19 +92,79 @@
   };
 
   // ------------------------------------------------------------
-  // 2. TINTA
+  // 2. TINTA (OTOMATIS DARI NAMA ITEM + OVERRIDE MANUAL)
   // ------------------------------------------------------------
+  // Daftar kata kunci mudah ditambah/ubah sesuai penamaan item PT BAL
+  PP.KATA_TINTA_HITAM = ['hitam', 'black', 'blk'];
+  PP.KATA_TINTA_PUTIH = ['putih', 'white', 'wht'];
+
+  const polaKata = daftar => new RegExp(`(?:^|[^a-z])(${daftar.join('|')})(?:$|[^a-z])`, 'i');
+
   PP.normTinta = function normTinta(v) {
     const s = String(v || '').replace(/\s+/g, ' ').trim();
-    if (!s) return '';
-    if (/^(hitam|black|k)$/i.test(s)) return 'Hitam';
-    if (/^(putih|white|w)$/i.test(s)) return 'Putih';
+    if (!s || s === '-') return '';
+    if (/^(hitam|black|blk|k)$/i.test(s)) return 'Hitam';
+    if (/^(putih|white|wht|w)$/i.test(s)) return 'Putih';
     return s.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
   };
-  PP.kategoriTinta = t => { const n = PP.normTinta(t); return !n ? 'BELUM' : n === 'Hitam' ? 'HITAM' : n === 'Putih' ? 'PUTIH' : 'LAIN'; };
+
+  // Deteksi otomatis Hitam / Putih dari item_name (atau objek JO)
+  // Jika tidak ditemukan atau ambigu, kembalikan '' (masuk daftar Tidak Ada Tinta)
+  PP.deteksiTintaDariItem = function deteksiTintaDariItem(sumber) {
+    const teks = typeof sumber === 'string'
+      ? sumber
+      : [
+          sumber && sumber.item_name,
+          ...(Array.isArray(sumber && sumber.items) ? sumber.items.map(it => it && it.name) : [])
+        ].filter(Boolean).join(' ');
+
+    if (!teks.trim()) return '';
+
+    const kHitam = PP.KATA_TINTA_HITAM.join('|');
+    const kPutih = PP.KATA_TINTA_PUTIH.join('|');
+
+    // 1. Cek frasa eksplisit lebih dulu (mis. "PRINT BLACK", "BLACK ON WHITE")
+    if (
+      new RegExp(`(?:print|tinta|ink|cetak)\\s*[:\\-]?\\s*(${kHitam})(?:$|[^a-z])`, 'i').test(teks) ||
+      new RegExp(`(?:^|[^a-z])(${kHitam})\\s+on\\s+(${kPutih})(?:$|[^a-z])`, 'i').test(teks)
+    ) return 'Hitam';
+
+    if (
+      new RegExp(`(?:print|tinta|ink|cetak)\\s*[:\\-]?\\s*(${kPutih})(?:$|[^a-z])`, 'i').test(teks) ||
+      new RegExp(`(?:^|[^a-z])(${kPutih})\\s+on\\s+(${kHitam})(?:$|[^a-z])`, 'i').test(teks)
+    ) return 'Putih';
+
+    // 2. Cek kata kunci umum di nama item
+    const adaHitam = polaKata(PP.KATA_TINTA_HITAM).test(teks);
+    const adaPutih = polaKata(PP.KATA_TINTA_PUTIH).test(teks);
+
+    if (adaHitam && !adaPutih) return 'Hitam';
+    if (adaPutih && !adaHitam) return 'Putih';
+    return '';
+  };
+
+  // Sumber utama warna tinta JO:
+  // - '-' berarti sengaja dikosongkan PPIC (Tidak ada tinta)
+  // - Jika sudah pernah diisi manual, pakai nilai manual
+  // - Jika kosong, otomatis deteksi dari item_name
+  PP.tintaJo = function tintaJo(jo) {
+    if (!jo || !PP.pakaiTinta(jo)) return '';
+    if (String(jo.tinta || '').trim() === '-') return '';
+    const tersimpan = PP.normTinta(jo.tinta);
+    if (tersimpan) return tersimpan;
+    return PP.deteksiTintaDariItem(jo);
+  };
+
+  PP.kategoriTinta = t => {
+    const n = PP.normTinta(t);
+    return !n ? 'BELUM' : n === 'Hitam' ? 'HITAM' : n === 'Putih' ? 'PUTIH' : 'LAIN';
+  };
+
   PP.tintaBadge = t => {
     const n = PP.normTinta(t);
-    return n ? `<span class="tn-badge tn-${PP.kategoriTinta(n)}">${E(n)}</span>` : `<span class="tn-badge tn-BELUM">Belum diisi</span>`;
+    return n
+      ? `<span class="tn-badge tn-${PP.kategoriTinta(n)}">${E(n)}</span>`
+      : `<span class="tn-badge tn-BELUM">Tidak ada tinta</span>`;
   };
 
   // "Warna Lain" tanpa nama cocok dengan semua warna selain hitam & putih
@@ -133,8 +193,10 @@
   PP.alasanTidakCocok = function alasanTidakCocok(jo, area, machine) {
     const info = PP.infoMesin(PP.mesinId(area, machine));
     if (!info.aktif) return `${info.id} sedang ${info.label}`;
-    const tj = PP.normTinta(jo.tinta);
-    if (PP.TINTA_AREAS.includes(area) && tj && info.tinta && !PP.tintaCocok(tj, info.tinta)) return `tinta JO ${tj}, sedangkan ${info.id} memakai tinta ${info.tinta}`;
+    const tj = PP.tintaJo(jo);
+    if (PP.TINTA_AREAS.includes(area) && tj && info.tinta && !PP.tintaCocok(tj, info.tinta)) {
+      return `tinta JO ${tj}, sedangkan ${info.id} memakai tinta ${info.tinta}`;
+    }
     return '';
   };
 

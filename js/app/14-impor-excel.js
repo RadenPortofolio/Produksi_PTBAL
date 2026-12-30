@@ -257,6 +257,9 @@ function buildImportPreview(rawRows, headerRowIdx = 0) {
         mesin: parsed.mesin,
         steps: parsed.steps,
         penting: false,
+        tinta: ['Flexo', 'Screen', 'Screen Print'].includes(parsed.areaProd)
+          ? (window.PP && PP.deteksiTintaDariItem ? PP.deteksiTintaDariItem(cleanItemName) : '')
+          : '',
         readiness: needsCheck ? 'BELUM_DICEK' : 'SIAP',
         hold_reason: '', hold_note: '',
         scheduled_today: false, carry_over: false,
@@ -282,6 +285,9 @@ function buildImportPreview(rawRows, headerRowIdx = 0) {
         g.size_spec = g.size_spec ? `${g.size_spec}, ${rawSizeSpec}` : rawSizeSpec;
       }
       g.flag_qty_anomali = (g.qty_bom > 0 && g.qty_so > 0 && g.qty_bom < g.qty_so);
+      if (!g.tinta && ['Flexo', 'Screen', 'Screen Print'].includes(g.area) && window.PP && PP.deteksiTintaDariItem) {
+        g.tinta = PP.deteksiTintaDariItem(cleanItemName);
+      }
     }
   }
 

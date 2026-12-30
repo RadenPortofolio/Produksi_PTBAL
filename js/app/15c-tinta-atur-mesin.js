@@ -110,14 +110,16 @@
     captureUndo();
     let n = 0, beda = 0;
     joNos.map(cariJo).filter(j => j && PP.pakaiTinta(j)).forEach(j => {
-      if (PP.normTinta(j.tinta) === t) return;
-      j.tinta = t;
+      const saatIni = PP.tintaJo(j);
+      if (saatIni === t && (t || String(j.tinta || '').trim() === '-')) return;
+      // Jika sengaja dikosongkan padahal nama item mengandung warna, simpan '-' agar tidak otomatis terisi lagi
+      j.tinta = t || (PP.deteksiTintaDariItem(j) ? '-' : '');
       n++;
       const m = PP.infoMesin(PP.idMesinJo(j));
       if (t && m.tinta && !PP.tintaCocok(t, m.tinta)) beda++;
-      addLog('ISI TINTA', j.job_order_no, t || 'dikosongkan');
+      addLog('ISI TINTA', j.job_order_no, t || 'tidak ada tinta');
     });
-    selesai(`Tinta ${n} JO: ${t || 'dikosongkan'}.${beda ? ` ${beda} JO masih di mesin dengan tinta lain, atur ulang mesinnya.` : ''}`, true);
+    selesai(`Tinta ${n} JO: ${t || 'tidak ada tinta'}.${beda ? ` ${beda} JO masih di mesin dengan tinta lain, atur ulang mesinnya.` : ''}`, true);
   };
 
   PP.bukaIsiTinta = function bukaIsiTinta(joNos, awal = 'HITAM') {
@@ -157,7 +159,7 @@
   // Mesin yang boleh menerima satu JO
   PP.mesinCocok = function mesinCocok(jo, area) {
     return PP.daftarMesin().filter(m => m.area === area && m.aktif &&
-      (!PP.TINTA_AREAS.includes(area) || PP.tintaCocok(jo.tinta, m.tinta)));
+      (!PP.TINTA_AREAS.includes(area) || PP.tintaCocok(PP.tintaJo(jo), m.tinta)));
   };
 
   // Bagi rata: JO paling mendesak dulu, masuk ke mesin dengan jam kerja paling sedikit
@@ -202,12 +204,13 @@
         <div class="am-list" style="margin-top:12px">
           ${jos.map(j => {
             const area = areaDari(j), cocok = PP.mesinCocok(j, area), pakai = PP.TINTA_AREAS.includes(area);
+            const tj = PP.tintaJo(j);
             const sebab = sedangJalan(j) ? 'Sedang dikerjakan, tidak bisa dipindah'
-              : pakai && !PP.normTinta(j.tinta) ? 'Warna tinta belum diisi'
-              : !cocok.length ? (pakai ? `Tidak ada mesin ${area} aktif dengan tinta ${PP.normTinta(j.tinta)}` : `Tidak ada mesin ${area} yang aktif`) : '';
+              : pakai && !tj ? 'Tidak ada tinta (tidak terdeteksi di nama item)'
+              : !cocok.length ? (pakai ? `Tidak ada mesin ${area} aktif dengan tinta ${tj}` : `Tidak ada mesin ${area} yang aktif`) : '';
             return `<div class="am-row">
               <div class="am-nama"><strong class="pp-tnum">${E(j.job_order_no)}</strong><div class="am-kecil">${E(j.flight_no || '-')} · kini ${E(PP.idMesinJo(j))}</div></div>
-              ${pakai ? PP.tintaBadge(j.tinta) : ''}
+              ${pakai ? PP.tintaBadge(tj) : ''}
               ${sebab ? `<span class="tn-warn" style="flex:1">${E(sebab)}</span>` : `
                 <select class="pp-select" data-ak-jo="${E(j.job_order_no)}" aria-label="Mesin ${E(j.job_order_no)}">
                   ${cocok.map(m => `<option ${usul[j.job_order_no] === m.id ? 'selected' : ''}>${E(m.id)}</option>`).join('')}
