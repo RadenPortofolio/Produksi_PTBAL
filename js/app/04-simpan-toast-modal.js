@@ -74,7 +74,8 @@ function showToast(msg, allowUndo = false) {
   if (allowUndo) {
     document.getElementById('btnUndoToast').onclick = () => {
       if (undoSnapshot) {
-        state = JSON.parse(undoSnapshot);
+        // Status & tinta mesin tidak ikut mundur: bisa jadi baru diubah PPIC dari perangkat lain
+        state = { ...JSON.parse(undoSnapshot), machines: state.machines };
         undoSnapshot = null;
         saveState();
         wrap.innerHTML = '';

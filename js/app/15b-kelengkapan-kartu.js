@@ -514,6 +514,7 @@
               <button type="button" class="pp-chip ${state.kelArea===a?'active':''}" data-kel-area="${a}">${a}</button>
             `).join('')}
           </div>
+          ${filtered.length && window.PTBAL_ACCESS && window.PTBAL_ACCESS.getAccess().canCheckMaterial ? `<button type="button" class="btn btn-sm btn-ok" id="kelSiapSemua">✓ Siapkan Semua JO, Kecuali...</button>` : ''}
         </div>
 
         ${filtered.length === 0 ? `
@@ -577,6 +578,9 @@
         renderKelengkapanSeragam(el);
       };
     });
+
+    const btnSemua = document.getElementById('kelSiapSemua');
+    if (btnSemua) btnSemua.onclick = () => PP.bukaSiapSemua(filtered.map(x => x.jo.job_order_no));
 
     const btnGoPapan = document.getElementById('kelGoPapanBtn');
     if (btnGoPapan && typeof setPage === 'function') {

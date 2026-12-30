@@ -225,10 +225,13 @@
     if (!st) return;
 
     if (aksi === 'MULAI' || aksi === 'LANJUT') {
+      if (aksi === 'LANJUT' && !PP.bolehLanjut()) { showToast('Hanya PPIC / Master yang bisa melanjutkan JO ini.'); return; }
+      if (!PP.mesinSiapDipakai(j)) return;
       captureUndo();
       st.status = 'DIKERJAKAN';
       st.mulaiJam = st.started_at = jam;
-      st.stopReason = st.stop_reason = '';
+      if (aksi === 'MULAI') st.mulai_iso = new Date().toISOString();
+      st.stopReason = st.stop_reason = st.stop_mesin = '';
       addLog(aksi === 'MULAI' ? 'MULAI KERJA' : 'LANJUT KERJA', j.job_order_no, `${ctx.label} mulai mengerjakan.`, ctx.divisi);
       saveState();
       render();
@@ -236,39 +239,8 @@
       return;
     }
 
-    if (aksi === 'STOP') {
-      openModal(`
-        <div class="v8-cfm">
-          <h2 class="v8-title-row" style="margin:0 0 8px;font-size:20px;color:#991B1B">${ICO.alert} <span>Lapor Ada Kendala</span></h2>
-          <div style="font-size:14px;margin-bottom:10px">Pilih atau ketik penyebab berhenti untuk <strong>${esc(j.flight_no)}</strong>:</div>
-          <div class="v8-reason-list">
-            ${(STOP_REASONS || ['Mesin trouble', 'Bahan habis']).map(r => `
-              <button type="button" class="v8-reason-chip" data-rsn="${esc(r)}">${esc(r)}</button>
-            `).join('')}
-          </div>
-          <input type="text" id="v8StopTxt" class="v8-big-inp" placeholder="Atau ketik kendala lainnya..." style="margin:10px 0 14px">
-          <div class="v8-cfm-btns">
-            <button type="button" class="v8-hp-btn is-outline" id="v8StopCancel">Batal</button>
-            <button type="button" class="v8-hp-btn is-warn" id="v8StopSave">SIMPAN KENDALA</button>
-          </div>
-        </div>
-      `);
-      const inp = document.getElementById('v8StopTxt');
-      document.querySelectorAll('[data-rsn]').forEach(b => { b.onclick = () => { inp.value = b.dataset.rsn; }; });
-      document.getElementById('v8StopCancel').onclick = closeModal;
-      document.getElementById('v8StopSave').onclick = () => {
-        const alasan = (inp.value || '').trim() || 'Kendala di lapangan';
-        closeModal();
-        captureUndo();
-        st.status = 'BERHENTI';
-        st.stopReason = st.stop_reason = alasan;
-        addLog('BERHENTI', j.job_order_no, `${ctx.label}: ${alasan}`, ctx.divisi);
-        saveState();
-        render();
-        showToast(`${j.flight_no} dilaporkan BERHENTI.`, true);
-      };
-      return;
-    }
+    if (aksi === 'STOP') { PP.laporKendalaJo(j, st, ctx.divisi); return; }
+    if (aksi === 'STOP_MESIN') { PP.laporKendalaMesin(PP.idMesinSaatIni(j), ctx.divisi); return; }
 
     if (aksi === 'SELESAI' || aksi === 'KIRIM') {
       const isLog = ctx.divisi === 'Gudang';
@@ -292,6 +264,8 @@
       document.getElementById('v8DoneOk').onclick = () => {
         const baik = Math.max(0, Number(document.getElementById('v8QtyBaik').value) || 0);
         const rej  = Math.max(0, Number(document.getElementById('v8QtyRej').value) || 0);
+        PP.konfirmasiKualitas(j, baik, rej, () => {
+        if (st.status === 'SELESAI') { showToast('Tahap ini sudah diselesaikan dari perangkat lain.'); closeModal(); render(); return; }
         closeModal();
         captureUndo();
         st.status = 'SELESAI';
@@ -315,6 +289,7 @@
         saveState();
         HP_STATE.view = 'list';
         render();
+        });
       };
     }
   }
@@ -403,11 +378,12 @@
           aksiHtml = `
             <div class="v8-run-banner">${ICO.clock} <span>Sedang dikerjakan sejak ${esc(st.mulaiJam || st.started_at || 'tadi')}</span></div>
             <button type="button" class="v8-hp-btn is-ok" data-hp-act="SELESAI">${ICO.check} <span>SELESAI / SERAH TAHAP BERIKUTNYA</span></button>
-            <button type="button" class="v8-hp-btn is-warn" data-hp-act="STOP">${ICO.stop} <span>ADA MASALAH (BERHENTI)</span></button>`;
+            <button type="button" class="v8-hp-btn is-warn" data-hp-act="STOP">${ICO.stop} <span>KENDALA JO</span></button>
+            ${PP.idMesinSaatIni(j) && PP.bolehLaporMesin(PP.resolveAreaMachine(j).area) ? `<button type="button" class="v8-hp-btn is-warn" data-hp-act="STOP_MESIN">${ICO.alert} <span>KENDALA MESIN</span></button>` : ''}`;
         } else if (st.status === 'BERHENTI') {
           aksiHtml = `
             <div class="v8-stop-banner">${ICO.alert} <span>BERHENTI: ${esc(st.stopReason || st.stop_reason || 'Ada kendala')}</span></div>
-            <button type="button" class="v8-hp-btn is-red" data-hp-act="LANJUT">${ICO.play} <span>LANJUTKAN KERJA</span></button>`;
+            ${PP.bolehLanjut() ? `<button type="button" class="v8-hp-btn is-red" data-hp-act="LANJUT">${ICO.play} <span>LANJUTKAN KERJA</span></button>` : `<div class="v8-readonly-note">Hubungi PPIC. Hanya PPIC / Master yang bisa melanjutkan JO ini.</div>`}`;
         } else {
           aksiHtml = `<div class="v8-done-banner">${ICO.check} <span>Tahap ${esc(ctx.divisi)} sudah SELESAI.</span></div>`;
         }
@@ -426,7 +402,8 @@
           <div class="v8-detail-row"><span>Customer</span><strong>${esc(j.customer_name || '-')}</strong></div>
           <div class="v8-detail-row"><span>Barang / Item</span><strong>${esc(j.item_name || '-')}</strong></div>
           <div class="v8-detail-row"><span>Jumlah Target</span><strong class="tnum">${fmtNum(j.qty_produksi)} pcs</strong></div>
-          <div class="v8-detail-row"><span>Mesin / Area</span><strong>${esc(j.mesin || j.area || '-')}</strong></div>
+          <div class="v8-detail-row"><span>Mesin / Area</span><strong>${esc(PP.idMesinSaatIni(j) || j.mesin || j.area || '-')}</strong></div>
+          ${PP.pakaiTinta(j) ? `<div class="v8-detail-row"><span>Tinta</span><strong>${PP.tintaBadge(j.tinta)}</strong></div>` : ''}
           <div class="v8-detail-row"><span>Tenggat Kirim</span><strong class="tnum">${fmtDate(j.delivery_date)}</strong></div>
           <div class="route-pills" style="margin-top:10px">
             ${(j.steps || []).map(s => `<span class="r-pill ${s.status === 'SELESAI' ? 'done' : (s.divisi === ctx.divisi ? 'now' : 'lock')}">${esc(s.divisi === 'Gudang' ? 'Logistik' : s.divisi)}</span>`).join('')}

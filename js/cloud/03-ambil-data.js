@@ -162,6 +162,8 @@
 
     if (joRes.error) { if (ctx.showToast) ctx.showToast('Gagal memuat data cloud. Tekan refresh.'); return; }
     if (syncPending || isSyncing) return scheduleReload(); // jangan timpa perubahan lokal
+    // Kolom tinta & status mesin baru ada setelah database/05 dijalankan
+    if (Array.isArray(mcRes.data) && mcRes.data.length) skema05 = 'tinta' in mcRes.data[0];
     const cur = ctx.getState();
     const next = {
       ...cur,

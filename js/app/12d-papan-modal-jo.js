@@ -39,8 +39,13 @@
       return `<span class="pp-step-pill ${cls}">${ikon}${PP.safeEsc(nama)}</span>`;
     }).join('<span style="color:#9CA3AF;font-size:11px">→</span>');
 
-    const allMachineOpts = PP.AREAS.flatMap(a => a.machines.map(m => `${a.id} - ${m}`));
+    // Tahap Finishing hanya bisa ke mesin finishing, tahap cetak hanya ke mesin cetak
     const curLoc = PP.resolveAreaMachine(jo);
+    const isFin = !!curStep && curStep.divisi === 'Finishing';
+    const allMachineOpts = PP.AREAS
+      .filter(a => isFin ? (a.id === 'Hot Cut & Fold' || a.id === 'Ultra Sonic') : a.id === curLoc.area || (a.id !== 'Hot Cut & Fold' && a.id !== 'Ultra Sonic'))
+      .flatMap(a => a.machines.map(m => `${a.id} - ${m}`));
+    const pecahMesin = val => { const i = val.indexOf(' - '); return [val.slice(0, i), val.slice(i + 3)]; };
     const curMachVal = `${curLoc.area} - ${curLoc.machine}`;
 
     let confirmControlsHtml = '';
@@ -73,10 +78,12 @@
             Reject:
             <input type="number" id="ppInpRej" class="pp-input pp-tnum" value="0" min="0" style="width:72px;height:32px">
           </label>
-          <input type="text" id="ppInpAlasan" class="pp-input" placeholder="Alasan kendala (jika ingin hentikan)..." style="flex:1;min-width:160px;height:32px">
         </div>
         <div class="pp-confirm-row">
-          <button type="button" class="btn btn-sm pp-btn-danger" id="ppActStop">■ Hentikan (Kendala)</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-sm pp-btn-danger" id="ppActStop">■ Hentikan (Kendala) JO</button>
+            ${PP.idMesinSaatIni(jo) && PP.bolehLaporMesin(curLoc.area) ? `<button type="button" class="btn btn-sm pp-btn-danger" id="ppActStopMesin">■ Hentikan (Kendala) Mesin</button>` : ''}
+          </div>
           <button type="button" class="btn btn-sm pp-btn-ok" id="ppActSelesai">
             ✓ Selesai ${PP.safeEsc(stepLabel)} → ${PP.safeEsc(nextLabel)}
           </button>
@@ -86,9 +93,9 @@
         <div class="pp-confirm-row">
           <div style="font-size:12.5px;color:#991B1B">
             <strong>■ Sedang Berhenti</strong>
-            <div style="font-size:11.5px">${PP.safeEsc(curStep.stop_reason || 'Ada kendala di mesin')}</div>
+            <div style="font-size:11.5px">${PP.safeEsc(curStep.stop_reason || curStep.stopReason || 'Ada kendala')}</div>
           </div>
-          <button type="button" class="btn btn-sm btn-primary" id="ppActLanjut">▶ Lanjutkan Proses</button>
+          ${PP.bolehLanjut() ? `<button type="button" class="btn btn-sm btn-primary" id="ppActLanjut">▶ Lanjutkan Proses</button>` : `<span style="font-size:12px;font-weight:700">Hanya PPIC / Master yang bisa melanjutkan.</span>`}
         </div>`;
     }
 
@@ -110,6 +117,7 @@
         <div><div class="pp-kpi-lbl">Total Qty SO/Prod</div><strong class="pp-tnum">${PP.safeNum(jo.qty_produksi)} pcs</strong></div>
         <div><div class="pp-kpi-lbl">Width Spec</div><strong class="pp-tnum">${PP.safeEsc(jo.size_spec || dur.specTeks)}</strong></div>
         <div><div class="pp-kpi-lbl">Est. Waktu Prod.</div><strong class="pp-tnum" style="color:#1D4ED8">${PP.safeEsc(dur.labelSingkat)}</strong></div>
+        ${PP.pakaiTinta(jo) ? `<div><div class="pp-kpi-lbl">Tinta</div>${PP.tintaBadge(jo.tinta)}</div>` : ''}
         <div><div class="pp-kpi-lbl">Tanggal Tenggat</div><strong class="pp-tnum" style="color:${late?'#B50E1B':'inherit'}">${PP.safeDate(jo.delivery_date)}${late?' (Telat)':''}</strong></div>
       </div>
 
@@ -152,26 +160,27 @@
     document.getElementById('ppMdClose').onclick = closeModal;
 
     document.getElementById('ppBtnPindahM').onclick = () => {
-      if (typeof captureUndo === 'function') captureUndo();
       const val = document.getElementById('ppSelMesin').value;
-      const oldM = jo.mesin || '-';
-      jo.area = val.split(' - ')[0] || jo.area;
-      jo.mesin = val;
-      jo.belum_ada_mesin = false;
+      const oldM = curMachVal;
+      const cek = PP.alasanTidakCocok(jo, ...pecahMesin(val));
+      if (cek) { showToast(`Tidak bisa dipindah: ${cek}.`); return; }
+      if (typeof captureUndo === 'function') captureUndo();
+      PP.pindahMesin(jo, ...pecahMesin(val));
       commitAction('PINDAH MESIN', `${oldM} → ${val}`, `${jo.job_order_no} diarahkan ke ${val}`, true);
     };
 
     const btnMulai = document.getElementById('ppActMulai');
     if (btnMulai && curStep) {
       btnMulai.onclick = () => {
+        const belumAda = curStep.divisi === 'Produksi' && (!jo.mesin || String(jo.mesin).startsWith('00'));
+        const tujuan = pecahMesin(document.getElementById('ppSelMesin').value);
+        const cek = belumAda ? PP.alasanTidakCocok(jo, ...tujuan) : '';
+        if (cek) { showToast(`Tidak bisa dimulai: ${cek}.`); return; }
+        if (!belumAda && !PP.mesinSiapDipakai(jo)) return;
         if (typeof captureUndo === 'function') captureUndo();
-        if (!jo.mesin || String(jo.mesin).startsWith('00')) {
-          const val = document.getElementById('ppSelMesin').value;
-          jo.area = val.split(' - ')[0] || jo.area;
-          jo.mesin = val;
-          jo.belum_ada_mesin = false;
-        }
+        if (belumAda) PP.pindahMesin(jo, ...tujuan);
         curStep.status = 'DIKERJAKAN';
+        curStep.mulai_iso = new Date().toISOString();
         curStep.started_at = (typeof nowTime === 'function') ? nowTime() : new Date().toLocaleTimeString('id-ID');
         commitAction('MULAI TAHAP', `${curStep.label || curStep.divisi} dimulai via laptop`, `${jo.job_order_no} mulai dikerjakan`, true);
       };
@@ -180,9 +189,11 @@
     const btnSelesai = document.getElementById('ppActSelesai');
     if (btnSelesai && curStep) {
       btnSelesai.onclick = () => {
-        if (typeof captureUndo === 'function') captureUndo();
         const baik = Math.max(0, Number(document.getElementById('ppInpBaik').value) || 0);
         const rej = Math.max(0, Number(document.getElementById('ppInpRej').value) || 0);
+        PP.konfirmasiKualitas(jo, baik, rej, () => {
+        if (curStep.status !== 'DIKERJAKAN') { showToast('Status JO sudah berubah dari perangkat lain. Cek lagi.'); return; }
+        if (typeof captureUndo === 'function') captureUndo();
         curStep.status = 'SELESAI';
         curStep.qty_baik = baik;
         curStep.qty_reject = rej;
@@ -200,37 +211,32 @@
           const nxtNama = nxt.divisi === 'Gudang' ? 'Logistik / Packing' : (nxt.label || nxt.divisi);
           commitAction('SELESAI TAHAP', `${curStep.label || curStep.divisi} selesai → lanjut ke ${nxtNama}`, `${jo.job_order_no} lanjut ke ${nxtNama}`, true);
         }
+        });
       };
     }
 
     const btnKirim = document.getElementById('ppActKirim');
     if (btnKirim && curStep) {
-      btnKirim.onclick = () => {
+      btnKirim.onclick = () => PP.konfirmasiKualitas(jo, Number(jo.qty_baik_akhir) || Number(jo.qty_produksi) || 0, Number(jo.qty_reject_akhir) || 0, () => {
         if (typeof captureUndo === 'function') captureUndo();
         steps.forEach(s => { s.status = 'SELESAI'; });
         jo.gudang_diterima = true;
         jo.terkirim = true;
         commitAction('TERKIRIM', 'Konfirmasi kirim langsung dari Logistik/Packing', `${jo.job_order_no} ditandai Terkirim!`, true);
-      };
+      });
     }
 
     const btnStop = document.getElementById('ppActStop');
-    if (btnStop && curStep) {
-      btnStop.onclick = () => {
-        if (typeof captureUndo === 'function') captureUndo();
-        const alasan = (document.getElementById('ppInpAlasan').value || '').trim() || 'Kendala mesin / produksi';
-        curStep.status = 'BERHENTI';
-        curStep.stop_reason = alasan;
-        commitAction('BERHENTI', `${curStep.label || curStep.divisi}: ${alasan}`, `${jo.job_order_no} ditandai BERHENTI`, true);
-      };
-    }
+    if (btnStop && curStep) btnStop.onclick = () => PP.laporKendalaJo(jo, curStep);
+    const btnStopMesin = document.getElementById('ppActStopMesin');
+    if (btnStopMesin) btnStopMesin.onclick = () => PP.laporKendalaMesin(PP.idMesinSaatIni(jo));
 
     const btnLanjut = document.getElementById('ppActLanjut');
     if (btnLanjut && curStep) {
       btnLanjut.onclick = () => {
+        if (!PP.mesinSiapDipakai(jo)) return;
         if (typeof captureUndo === 'function') captureUndo();
-        curStep.status = 'DIKERJAKAN';
-        curStep.stop_reason = '';
+        PP.lanjutkanStep(curStep);
         commitAction('LANJUT PROSES', `${curStep.label || curStep.divisi} dilanjutkan`, `${jo.job_order_no} dilanjutkan kembali`, true);
       };
     }

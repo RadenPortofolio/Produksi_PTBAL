@@ -3,6 +3,7 @@
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard',      short: 'Beranda', icon: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z' },
   { id: 'papan',     label: 'Papan Produksi', short: 'Papan',   icon: 'M4 5h4v14H4zM10 5h4v10h-4zM16 5h4v12h-4z' },
+  { id: 'jadwal',    label: 'Jadwal (Gantt)', short: 'Jadwal',  icon: 'M4 6h9M8 12h11M4 18h7M4 3v18' },
   { id: 'input',     label: 'Input JO',       short: 'Input',   icon: 'M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2' },
   { id: 'kelengkapan', label: 'Kelengkapan',    short: 'Kelengkapan', icon: 'M9 11l3 3L22 4 M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11' },
   { id: 'antrean',   label: 'Antrean Mesin',  short: 'Antrean', icon: 'M4 6h16M4 12h16M4 18h10' },

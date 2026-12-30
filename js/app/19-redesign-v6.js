@@ -62,6 +62,7 @@
 
     const filteredJos = scopedReadyJos.filter(cocok);
     const machineMap = PP.buildMachineData(readyJos);
+    const pcsHot = PP.pcsHotCut(readyJos);
 
     // Data JO yang masih menunggu di halaman Kelengkapan
     const waitingHold = waitingReady.filter(j => j.readiness === 'TAHAN').length;
@@ -187,7 +188,10 @@
       let jalan = 0, berhenti = 0, totalJo = 0;
       const tiles = area.machines.map(m => {
         const d = machineMap[`${area.id}::${m}`] || { running: null, queue: [], stopped: false, totalJam: 0 };
-        const mState = d.stopped ? 'berhenti' : (d.running ? 'jalan' : 'kosong');
+        const mState = PP.statusTile(d);
+        const info = d.info || PP.infoMesin(PP.mesinId(area.id, m));
+        const pcs = area.id === 'Hot Cut & Fold' ? pcsHot[m] : null;
+        const pakaiTinta = PP.TINTA_AREAS.includes(area.id);
         if (mState === 'jalan') jalan++;
         if (mState === 'berhenti') berhenti++;
         totalJo += (d.running ? 1 : 0) + d.queue.length;
@@ -203,16 +207,19 @@
                   data-pp-open-area="${PP.safeEsc(area.id)}" data-pp-open-machine="${PP.safeEsc(m)}">
             <div class="pp-mrow">
               <span class="pp-mname pp-trunc">${PP.safeEsc(m)}</span>
+              ${pcs ? `<span class="pp-mpcs pp-tnum" title="Qty SO yang sedang ada di tahap ini">${PP.safeNum(pcs.kini)} pcs</span>` : ''}
+              ${pakaiTinta && info.tinta ? PP.tintaBadge(info.tinta) : ''}
               <span class="pp-dot pp-dot-${mState}"></span>
             </div>
             <div class="pp-mrow pp-mjo">
-              <span class="pp-trunc" style="color:${mState === 'berhenti' ? 'var(--pp-err-tx)' : mState === 'kosong' ? 'var(--pp-muted)' : 'var(--pp-ink)'}">
-                ${runJo ? PP.safeEsc(runJo.flight_no || runJo.job_order_no) : 'Kosong'}
+              <span class="pp-trunc" style="color:${mState === 'berhenti' ? 'var(--pp-err-tx)' : mState === 'jalan' ? 'var(--pp-ink)' : 'var(--pp-muted)'}">
+                ${runJo ? PP.safeEsc(runJo.flight_no || runJo.job_order_no) : info.aktif ? (d.stopped ? 'JO berhenti' : 'Kosong') : PP.safeEsc(info.label)}
               </span>
               ${runJo ? `<span class="pp-p pp-${runP}">${runP}</span>` : ''}
             </div>
             <div class="pp-bar"><div class="pp-bar-fill" style="width:${pct}%;background:${barCol}"></div></div>
             <div class="pp-mfoot pp-tnum">${PP.fmtJam(d.totalJam)} / ${kap} jam · ${d.queue.length} antre</div>
+            ${pcs && pcs.nanti ? `<div class="pp-mfoot pp-tnum">+${PP.safeNum(pcs.nanti)} pcs akan datang</div>` : ''}
           </button>`;
       }).join('');
 
@@ -289,6 +296,7 @@
           <strong style="margin-left:8px">Mesin:</strong>
           <span><span class="pp-dot pp-dot-jalan"></span> Jalan</span>
           <span><span class="pp-dot pp-dot-berhenti"></span> Berhenti</span>
+          <span><span class="pp-dot pp-dot-standby"></span> Standby</span>
           <span><span class="pp-dot pp-dot-kosong"></span> Kosong</span>
           <span style="margin-left:auto">Klik kotak mesin untuk antrean · Klik kartu JO untuk detail di panel kanan</span>
         </div>

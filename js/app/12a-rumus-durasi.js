@@ -20,7 +20,7 @@
     { no: 2, id: 'Ultra Sonic',    cols: 1, machines: ['Mesin 1', 'Mesin 2'] },
     { no: 3, id: 'Flexo',          cols: 2, machines: ['Mesin 1','Mesin 2','Mesin 3','Mesin 4','Mesin 5','Mesin 6','Mesin 7','Mesin 8','Mesin 9','Mesin 10'] },
     { no: 4, id: 'Screen Print',   cols: 2, machines: ['Mesin 1','Mesin 2','Mesin 3','Mesin 4','Mesin 5','Mesin 6'] },
-    { no: 5, id: 'Hot Cut & Fold', cols: 1, machines: ['End fold', 'Centre fold', 'Mitre fold'] }
+    { no: 5, id: 'Hot Cut & Fold', cols: 1, machines: ['Hot cut', 'End fold', 'Centre fold', 'Mitre fold'] }
   ];
 
   PP.SHIFTS = {

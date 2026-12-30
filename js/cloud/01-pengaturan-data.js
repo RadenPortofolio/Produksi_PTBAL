@@ -16,7 +16,8 @@
   let reloadTimer = null;
   let isSyncing = false;
   let lastJobSnapshots = new Map();
-  let lastMachineSnapshot = '';
+  let lastMachineSnapshots = new Map(); // id mesin -> isi terakhir yang tersimpan di cloud
+  let skema05 = false;     // true bila SQL 05 (tinta & status mesin) sudah dijalankan
   let lastPriorityDays = null;
   let realtimeChannel = null;
   let hydrated = false;    // true setelah data JO cloud berhasil dimuat
@@ -79,6 +80,7 @@
       qty_baik_akhir: Number(r.qty_baik_akhir) || 0,
       qty_reject_akhir: Number(r.qty_reject_akhir) || 0,
       flag_qty_anomali: !!r.flag_qty_anomali,
+      tinta: r.tinta || '',
       steps: Array.isArray(r.steps) ? r.steps : []
     };
   }
@@ -118,6 +120,7 @@
       qty_baik_akhir: Number(j.qty_baik_akhir) || 0,
       qty_reject_akhir: Number(j.qty_reject_akhir) || 0,
       flag_qty_anomali: !!j.flag_qty_anomali,
+      ...(skema05 ? { tinta: j.tinta || '' } : {}),
       steps: Array.isArray(j.steps) ? j.steps : [],
       updated_at: new Date().toISOString()
     };
@@ -129,7 +132,12 @@
       area: m.area || 'Lainnya',
       capShift: Number(m.cap_shift) || 30000,
       stdOp: Number(m.std_op) || 1,
-      hadirOp: Number(m.hadir_op) || 1
+      hadirOp: Number(m.hadir_op ?? 1),
+      tinta: m.tinta || '',
+      status: m.status || 'AKTIF',
+      kendala: m.kendala || '',
+      kendalaOleh: m.kendala_oleh || '',
+      kendalaWaktu: m.kendala_waktu || ''
     };
   }
 
@@ -139,7 +147,11 @@
       area: m.area || 'Lainnya',
       cap_shift: Number(m.capShift) || 30000,
       std_op: Number(m.stdOp) || 1,
-      hadir_op: Number(m.hadirOp) || 1,
+      hadir_op: Number(m.hadirOp ?? 1),
+      ...(skema05 ? {
+        tinta: m.tinta || '', status: m.status || 'AKTIF', kendala: m.kendala || '',
+        kendala_oleh: m.kendalaOleh || '', kendala_waktu: m.kendalaWaktu || ''
+      } : {}),
       updated_at: new Date().toISOString()
     };
   }
@@ -151,8 +163,6 @@
       delete dbObj.updated_at;
       lastJobSnapshots.set(j.job_order_no, JSON.stringify(dbObj));
     });
-    lastMachineSnapshot = JSON.stringify((state.machines || []).map(m => ({
-      id: m.id, area: m.area, capShift: m.capShift, stdOp: m.stdOp, hadirOp: m.hadirOp
-    })));
+    lastMachineSnapshots = new Map((state.machines || []).map(m => { const d = mapMachineToDb(m); delete d.updated_at; return [m.id, d]; }));
     lastPriorityDays = Number(state.priorityDays) || 7;
   }

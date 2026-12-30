@@ -14,7 +14,10 @@
     const d = machineMap[`${areaObj.id}::${mName}`];
     const kap = PP.config.kapasitasJam || 6;
     const shiftInfo = PP.SHIFTS[PP.config.shiftAktif || 1];
-    const mState = d.stopped ? 'berhenti' : (d.running ? 'jalan' : 'kosong');
+    const mState = PP.statusTile(d);
+    const mId = PP.mesinId(areaObj.id, mName);
+    const info = PP.infoMesin(mId);
+    const pcsTipe = areaObj.id === 'Hot Cut & Fold' ? PP.pcsHotCut(readyJos)[mName] : null;
     const areaCfg = PP.config.areas[areaObj.id];
 
     const scaleMax = Math.max(kap * 1.15, d.totalJam * 1.05, 1);
@@ -48,6 +51,9 @@
           <td>
             <strong class="pp-tnum" style="color:var(--pp-accent)">${PP.safeEsc(item.jo.job_order_no || '-')}</strong>
             <div style="font-size:11px;color:var(--pp-muted)">Flight: ${PP.safeEsc(item.jo.flight_no || '-')}</div>
+            ${PP.isStoppedJo(item.jo) ? '<span class="tn-warn">Berhenti</span>' : ''}
+            ${PP.TINTA_AREAS.includes(areaObj.id) && PP.normTinta(item.jo.tinta) ? PP.tintaBadge(item.jo.tinta) : ''}
+            ${PP.TINTA_AREAS.includes(areaObj.id) && item.jo.tinta && info.tinta && !PP.tintaCocok(item.jo.tinta, info.tinta) ? '<span class="tn-warn">Tinta beda dari mesin</span>' : ''}
           </td>
           <td style="max-width:190px">
             <div class="pp-trunc" style="font-weight:600">${PP.safeEsc(item.jo.customer_name || '-')}</div>
@@ -91,6 +97,8 @@
             <span style="background:var(--pp-surface);border:1px solid var(--pp-border);border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:600">
               Kapasitas ${kap} jam · ${shiftInfo.label} (${shiftInfo.rentang})
             </span>
+            ${PP.TINTA_AREAS.includes(areaObj.id) ? `<span style="font-size:12.5px;font-weight:600">Tinta: ${PP.tintaBadge(info.tinta)}</span>` : ''}
+            ${info.aktif && PP.bolehLaporMesin(areaObj.id) ? `<button type="button" class="btn btn-sm pp-btn-danger" id="ppStopMesin">■ Hentikan (Kendala) Mesin</button>` : ''}
             <button type="button" class="btn btn-sm" id="ppDetailRumus">⚙ Ubah Rumus</button>
           </div>
         </div>
@@ -98,7 +106,7 @@
         <div class="pp-tabs">
           ${areaObj.machines.map(m => {
             const md = machineMap[`${areaObj.id}::${m}`];
-            const st = md.stopped ? 'berhenti' : (md.running ? 'jalan' : 'kosong');
+            const st = PP.statusTile(md);
             return `
               <button type="button" class="pp-tab ${m===mName?'active':''}" data-pp-tab="${PP.safeEsc(m)}">
                 <span class="pp-dot pp-dot-${st}"></span>
@@ -107,6 +115,14 @@
               </button>`;
           }).join('')}
         </div>
+
+        ${info.aktif ? '' : `
+          <div class="pp-mesin-off ${info.status === 'STANDBY' ? 'is-standby' : ''}">
+            <strong>${PP.safeEsc(info.label)}</strong>
+            ${info.kendala ? `<div>${PP.safeEsc(info.kendala)}</div>` : ''}
+            ${info.kendalaOleh ? `<div class="pp-tnum">Dilaporkan ${PP.safeEsc(info.kendalaOleh)}, ${PP.safeEsc(info.kendalaWaktu)}</div>` : ''}
+            <div>Mesin diaktifkan lagi oleh PPIC di Antrean Mesin → Pengaturan Mesin.</div>
+          </div>`}
 
         <div class="pp-detail-grid">
           <div class="pp-detail-main">
@@ -169,6 +185,8 @@
               <div class="pp-side-kpis">
                 <div class="pp-side-kpi"><div class="pp-kpi-lbl">Total beban</div><div class="pp-kpi-val pp-tnum">${PP.fmtJam(d.totalJam)}j</div></div>
                 <div class="pp-side-kpi"><div class="pp-kpi-lbl">Antrean</div><div class="pp-kpi-val pp-tnum">${d.queue.length} JO</div></div>
+                ${pcsTipe ? `<div class="pp-side-kpi"><div class="pp-kpi-lbl">Label sekarang</div><div class="pp-kpi-val pp-tnum" style="font-size:16px">${PP.safeNum(pcsTipe.kini)} pcs</div></div>
+                <div class="pp-side-kpi"><div class="pp-kpi-lbl">Label akan datang</div><div class="pp-kpi-val pp-tnum" style="font-size:16px">${PP.safeNum(pcsTipe.nanti)} pcs</div></div>` : ''}
                 <div class="pp-side-kpi"><div class="pp-kpi-lbl">Jalur aktif</div><div class="pp-kpi-val pp-tnum">${areaCfg.jalur}</div></div>
                 <div class="pp-side-kpi"><div class="pp-kpi-lbl">Speed</div><div class="pp-kpi-val pp-tnum" style="font-size:16px">${areaCfg.speedMPerMenit} m/m</div></div>
               </div>
@@ -179,6 +197,8 @@
     `;
 
     document.getElementById('ppBackBoard').onclick = () => { state.ppView = 'BOARD'; renderPapan(el); };
+    const btnStopM = document.getElementById('ppStopMesin');
+    if (btnStopM) btnStopM.onclick = () => PP.laporKendalaMesin(mId);
     document.getElementById('ppDetailRumus').onclick = () => PP.openFormulaSettingsModal(() => renderPapan(el));
 
     const btnExpQ = document.getElementById('ppExpandQueue');

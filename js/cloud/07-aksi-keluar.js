@@ -59,6 +59,7 @@
   window.PTBAL_CLOUD = {
     init,
     isOnline: () => online,
+    punyaTinta: () => skema05,
     getProfile: () => userProfile,
     scheduleSync,
     pushLog,
@@ -70,6 +71,7 @@
   window.PTBAL_CLOUD = {
     init,
     isOnline: () => online,
+    punyaTinta: () => skema05,
     getProfile: () => userProfile,
     scheduleSync,
     pushLog,

@@ -30,7 +30,7 @@
     hydrated = false;
     lastJobSnapshots.clear();
     versions.clear();
-    lastMachineSnapshot = '';
+    lastMachineSnapshots.clear();
     lastPriorityDays = null;
   }
 
@@ -106,15 +106,22 @@
       writeQ(OUTBOX, box);
       await flushLogs(rejected, waiting); // log hanya untuk yang berhasil
 
-      // Machines sync (master, ppic, produksi)
-      if (['master', 'ppic', 'produksi'].includes(role)) {
-        const curMcSnap = JSON.stringify((state.machines || []).map(m => ({
-          id: m.id, area: m.area, capShift: m.capShift, stdOp: m.stdOp, hadirOp: m.hadirOp
-        })));
-        if (curMcSnap !== lastMachineSnapshot) {
-          const rows = (state.machines || []).map(mapMachineToDb);
-          const { error } = await sb.from('machines').upsert(rows, { onConflict: 'id' });
-          if (error) fail(error.message); else lastMachineSnapshot = curMcSnap;
+      // Mesin: kirim hanya baris & kolom yang berubah, supaya data lama di HP TL
+      // tidak menimpa pengaturan yang baru disimpan PPIC
+      if (['master', 'ppic', 'produksi', 'finishing'].includes(role)) {
+        for (const m of (state.machines || [])) {
+          const row = mapMachineToDb(m), lama = lastMachineSnapshots.get(m.id);
+          const cols = Object.keys(row).filter(k => k !== 'updated_at' && (!lama || lama[k] !== row[k]));
+          if (!cols.length) continue;
+          const patch = { updated_at: row.updated_at };
+          cols.forEach(k => { patch[k] = row[k]; });
+          const { data, error } = lama
+            ? await sb.from('machines').update(patch).eq('id', m.id).select('id')
+            : await sb.from('machines').upsert(row, { onConflict: 'id' }).select('id');
+          if (error || !data.length) {
+            fail(error ? error.message : `Akun ini tidak boleh mengubah ${m.id}.`, error);
+            if (!error || error.code) scheduleReload();
+          } else { const d = { ...row }; delete d.updated_at; lastMachineSnapshots.set(m.id, d); }
         }
       }
 

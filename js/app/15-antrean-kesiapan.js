@@ -183,10 +183,22 @@ function openHoldModal(joNo) {
 
 function renderAntrean(el) {
   const canEditSchedule = ['master', 'ppic'].includes(state.role);
-  const mObj = state.machines.find(m => m.id === state.antreanMachine) || state.machines[0];
-  const active = state.jos.filter(j => !j.terkirim);
+  // Hanya JO yang tahap cetaknya belum selesai
+  const active = state.jos.filter(j => !j.terkirim && (j.steps || []).some(s => s.divisi === 'Produksi' && s.status !== 'SELESAI'));
+  const areaJo = j => /dtf/i.test(`${j.area || ''} ${j.mesin || ''}`) ? 'DTF' : PP.detectArea(j);
+  const semuaMesin = PP.daftarMesin();
+  const areas = [...new Set(semuaMesin.map(m => m.area))].filter(a => a !== 'Hot Cut & Fold' && a !== 'Ultra Sonic');
+  const area = areas.includes(state.antreanArea) ? state.antreanArea : 'Semua';
+  const mesinArea = semuaMesin.filter(m => m.area === area);
+  const mObj = mesinArea.find(m => m.id === state.antreanMachine) || null;
+  const pakaiTinta = area === 'Semua' || PP.TINTA_AREAS.includes(area);
+  const fTinta = pakaiTinta ? (state.antreanTinta || 'SEMUA') : 'SEMUA';
+  const diArea = active.filter(j => area === 'Semua' || areaJo(j) === area);
+  const diMesin = diArea.filter(j => !mObj || PP.idMesinJo(j) === mObj.id);
+  const katTinta = j => PP.pakaiTinta(j) ? PP.kategoriTinta(j.tinta) : '';
+  const cntTinta = k => diMesin.filter(j => k === 'SEMUA' || katTinta(j) === k).length;
 
-  const list = active.filter(j => j.mesin === mObj.id).sort((a,b) => {
+  const list = diMesin.filter(j => fTinta === 'SEMUA' || katTinta(j) === fTinta).sort((a,b) => {
     // Auto-promosi: SIAP selalu di atas BELUM/TAHAN
     const ra = a.readiness === 'SIAP' ? 0 : 1, rb = b.readiness === 'SIAP' ? 0 : 1;
     if (ra !== rb) return ra - rb;
@@ -197,9 +209,9 @@ function renderAntrean(el) {
     return (a.delivery_date||'').localeCompare(b.delivery_date||'');
   });
 
-  const effCap = Math.round(mObj.capShift * (mObj.hadirOp / Math.max(1, mObj.stdOp)));
-  const totalQty = list.reduce((a,b) => a + b.qty_produksi, 0);
-  const schedQty = list.filter(j => j.scheduled_today).reduce((a,b) => a + b.qty_produksi, 0);
+  const effCap = mObj ? Math.round(mObj.capShift * (mObj.hadirOp / Math.max(1, mObj.stdOp))) : 0;
+  const totalQty = diMesin.reduce((a,b) => a + b.qty_produksi, 0);
+  const schedQty = diMesin.filter(j => j.scheduled_today).reduce((a,b) => a + b.qty_produksi, 0);
   const estDays = effCap > 0 ? +(totalQty / effCap).toFixed(1) : 99;
   const loadStatus = estDays <= 8 ? ['Longgar','b-ok'] : (estDays <= 14 ? ['Padat','b-warn'] : ['Kelebihan','b-err']);
   const overloadToday = schedQty > effCap;
@@ -207,13 +219,28 @@ function renderAntrean(el) {
   const selKeys = Object.keys(state.antreanSelected).filter(k => state.antreanSelected[k] && list.some(j => j.job_order_no === k));
 
   el.innerHTML = `
-    <div class="chip-group" style="margin-bottom:14px">
-      ${state.machines.map(m => {
-        const cnt = active.filter(j => j.mesin === m.id).length;
-        return `<button class="chip ${m.id===mObj.id?'active':''}" data-mach="${esc(m.id)}">${esc(m.id)} (${cnt})</button>`;
-      }).join('')}
+    <div class="toolbar">
+      <div class="chip-group" aria-label="Filter area">
+        ${['Semua', ...areas].map(x => `<button class="chip ${x===area?'active':''}" data-ant-area="${esc(x)}">${x==='Semua'?'Semua area':esc(x)} (${active.filter(j => x==='Semua' || areaJo(j)===x).length})</button>`).join('')}
+      </div>
+      <button class="btn btn-sm" id="btnAturMesin" style="margin-left:auto">${canEditSchedule ? 'Pengaturan Mesin' : 'Lihat Status Mesin'}</button>
     </div>
+    ${area !== 'Semua' ? `
+      <div class="chip-group" style="margin-bottom:12px" aria-label="Filter mesin">
+        <button class="chip ${mObj?'':'active'}" data-mach="SEMUA">Semua mesin</button>
+        ${mesinArea.map(m => `<button class="chip ${mObj && m.id===mObj.id?'active':''} ${m.aktif?'':'tn-off'}" data-mach="${esc(m.id)}" title="${esc(m.label)}">${esc(m.id)} (${diArea.filter(j => PP.idMesinJo(j) === m.id).length})${m.tinta ? ` · ${esc(m.tinta)}` : ''}${m.aktif ? '' : ' · nonaktif'}</button>`).join('')}
+      </div>` : ''}
+    ${pakaiTinta ? `
+      <div class="chip-group" style="margin-bottom:14px" aria-label="Sortir tinta">
+        <strong style="font-size:13px;align-self:center">Tinta:</strong>
+        ${[['SEMUA','Semua'],['HITAM','Hitam'],['PUTIH','Putih'],['LAIN','Warna lainnya'],['BELUM','Belum diisi']].map(([k,l]) => `<button class="chip ${fTinta===k?'active':''}" data-ant-tinta="${k}">${l} (${cntTinta(k)})</button>`).join('')}
+      </div>` : ''}
+    ${['HITAM','PUTIH','LAIN'].includes(fTinta) ? (() => {
+      const cocok = semuaMesin.filter(m => m.aktif && PP.TINTA_AREAS.includes(m.area) && (area === 'Semua' || m.area === area) && PP.kategoriTinta(m.tinta) === fTinta);
+      return `<div class="tn-info">Mesin aktif dengan tinta ini: <strong>${cocok.length ? cocok.map(m => esc(m.id) + (fTinta === 'LAIN' ? ` (${esc(m.tinta)})` : '')).join(', ') : 'belum ada. Atur dulu di Pengaturan Mesin.'}</strong></div>`;
+    })() : ''}
 
+    ${mObj ? `
     <div class="kpi-grid">
       <div class="card">
         <div class="kpi-lbl">Beban Mesin (${esc(mObj.id)})</div>
@@ -234,17 +261,17 @@ function renderAntrean(el) {
         <div class="kpi-val tnum" style="font-size:22px">${fmtNum(schedQty)} pcs</div>
         <div class="kpi-sub">${overloadToday ? '<strong style="color:var(--err-text)">OVERLOAD — geser JO!</strong>' : `Sisa kapasitas ${fmtNum(Math.max(0, effCap - schedQty))} pcs`}</div>
       </div>
-    </div>
+    </div>` : ''}
 
     <div class="table-wrap">
       <table>
         <thead><tr>
           ${canEditSchedule ? `<th style="width:36px"><input type="checkbox" id="chkAllAntrean" ${selKeys.length && selKeys.length===list.length ? 'checked' : ''}></th>` : ''}
-          <th>Urutan</th><th>Flight / No. JO</th><th>Prioritas</th><th>Customer &amp; Item</th>
+          <th>Urutan</th><th>Flight / No. JO</th><th>Tinta</th><th>Mesin</th><th>Prioritas</th><th>Customer &amp; Item</th>
           <th class="num">Qty</th><th>Tgl Kirim</th><th>Kesiapan</th><th>Jadwal</th>
         </tr></thead>
         <tbody>
-          ${list.length === 0 ? `<tr><td colspan="${canEditSchedule ? 9 : 8}" style="text-align:center;padding:24px;color:var(--text-muted)">Tidak ada antrean di mesin ini.</td></tr>` :
+          ${list.length === 0 ? `<tr><td colspan="${canEditSchedule ? 11 : 10}" style="text-align:center;padding:24px;color:var(--text-muted)">Tidak ada JO untuk pilihan ini.</td></tr>` :
             list.map((j, idx) => {
               const pr = calcPriority(j, state.priorityDays);
               const checked = !!state.antreanSelected[j.job_order_no];
@@ -252,6 +279,13 @@ function renderAntrean(el) {
                 ${canEditSchedule ? `<td><input type="checkbox" data-chk-jo="${esc(j.job_order_no)}" ${checked?'checked':''}></td>` : ''}
                 <td class="tnum"><strong>#${idx+1}</strong></td>
                 <td><strong>${esc(j.flight_no)}</strong><div class="jo-meta tnum">${esc(j.job_order_no)}</div></td>
+                <td>${!PP.pakaiTinta(j) ? '<span class="jo-meta">Tanpa tinta</span>' : canEditSchedule ? `
+                  <select class="select tn-sel" data-tinta-jo="${esc(j.job_order_no)}" aria-label="Tinta ${esc(j.job_order_no)}">
+                    <option value="">Belum diisi</option>
+                    ${[...new Set(['Hitam', 'Putih', PP.normTinta(j.tinta)].filter(Boolean))].map(t => `<option ${PP.normTinta(j.tinta)===t?'selected':''}>${esc(t)}</option>`).join('')}
+                    <option value="__LAIN">Warna lainnya...</option>
+                  </select>` : PP.tintaBadge(j.tinta)}</td>
+                <td style="white-space:nowrap">${PP.idMesinJo(j).startsWith('00') ? '<span class="badge b-warn">Belum diatur</span>' : `<strong>${esc(PP.idMesinJo(j))}</strong>${PP.infoMesin(PP.idMesinJo(j)).aktif ? '' : '<div class="tn-warn">mesin nonaktif</div>'}`}</td>
                 <td><span class="badge b-${pr.toLowerCase()}">${pr}</span> ${j.manualPriority?'<span class="badge b-neu">Manual</span>':''}</td>
                 <td><strong>${esc(j.customer_name)}</strong><div class="jo-meta">${esc(j.item_name)}</div></td>
                 <td class="num">${fmtNum(j.qty_produksi)}</td>
@@ -269,8 +303,9 @@ function renderAntrean(el) {
       <div class="bulk-bar">
         <strong>${selKeys.length} JO dipilih</strong>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
-          <button class="btn btn-sm btn-primary" id="btnBulkToday">Masuk Jadwal Hari Ini</button>
-          <button class="btn btn-sm" id="btnBulkMove">Pindah Mesin</button>
+          <button class="btn btn-sm btn-primary" id="btnBulkMove">Atur ke Mesin</button>
+          <button class="btn btn-sm" id="btnBulkTinta">Isi Tinta</button>
+          <button class="btn btn-sm" id="btnBulkToday">Masuk Jadwal Hari Ini</button>
           <button class="btn btn-sm" id="btnBulkPrio">Ubah Prioritas (Alasan)</button>
           <button class="btn btn-sm" id="btnBulkClear">Batal Pilih</button>
         </div>
@@ -278,11 +313,17 @@ function renderAntrean(el) {
     ` : ''}
   `;
 
+  document.getElementById('btnAturMesin').onclick = () => PP.bukaPengaturanMesin(area);
+  el.querySelectorAll('[data-ant-area]').forEach(b => b.onclick = () => { state.antreanArea = b.dataset.antArea; state.antreanMachine = 'SEMUA'; state.antreanSelected = {}; render(); });
+  el.querySelectorAll('[data-ant-tinta]').forEach(b => b.onclick = () => { state.antreanTinta = b.dataset.antTinta; state.antreanSelected = {}; render(); });
+  el.querySelectorAll('[data-tinta-jo]').forEach(s => s.onchange = () => {
+    if (s.value === '__LAIN') PP.bukaIsiTinta([s.dataset.tintaJo], 'LAIN'); else PP.isiTinta([s.dataset.tintaJo], s.value);
+  });
   el.querySelectorAll('[data-mach]').forEach(b => b.onclick = () => { state.antreanMachine = b.dataset.mach; state.antreanSelected = {}; render(); });
   const bOpMin = document.getElementById('btnOpMinus');
   const bOpPls = document.getElementById('btnOpPlus');
-  if (bOpMin) bOpMin.onclick = () => { mObj.hadirOp = Math.max(0, mObj.hadirOp - 1); saveState(); render(); };
-  if (bOpPls) bOpPls.onclick = () => { mObj.hadirOp = Math.min(mObj.stdOp + 2, mObj.hadirOp + 1); saveState(); render(); };
+  if (bOpMin) bOpMin.onclick = () => { PP.ubahMesin(mObj.id, { hadirOp: Math.max(0, mObj.hadirOp - 1) }); saveState(); render(); };
+  if (bOpPls) bOpPls.onclick = () => { PP.ubahMesin(mObj.id, { hadirOp: Math.min(mObj.stdOp + 2, mObj.hadirOp + 1) }); saveState(); render(); };
 
   const chkAll = document.getElementById('chkAllAntrean');
   if (chkAll) chkAll.onchange = () => {
@@ -308,39 +349,8 @@ function renderAntrean(el) {
       state.antreanSelected = {}; saveState(); render();
       showToast(blocked ? `${selKeys.length - blocked} JO dijadwalkan; ${blocked} JO dilewati karena belum Siap Material.` : `${selKeys.length} JO masuk jadwal hari ini.`, true);
     };
-    document.getElementById('btnBulkMove').onclick = () => {
-      openModal(`
-        <h2 class="modal-title">Pindah Mesin (${selKeys.length} JO)</h2>
-        <div style="margin:12px 0">
-          <label style="font-size:13px;font-weight:700;display:block;margin-bottom:6px">Pilih Mesin Tujuan:</label>
-          <select class="select" id="selMoveMach" style="width:100%">
-            ${state.machines.filter(m => !m.id.startsWith('00')).map(m => `<option value="${esc(m.id)}">${esc(m.id)}</option>`).join('')}
-          </select>
-        </div>
-        <div style="display:flex;justify-content:flex-end;gap:8px">
-          <button class="btn" id="mCancelMv">Batal</button>
-          <button class="btn btn-primary" id="mSaveMv">Pindahkan</button>
-        </div>
-      `);
-      document.getElementById('mCancelMv').onclick = closeModal;
-      document.getElementById('mSaveMv').onclick = () => {
-        const target = document.getElementById('selMoveMach').value;
-        const tObj = state.machines.find(m => m.id === target);
-        captureUndo();
-        selKeys.forEach(k => {
-          const j = state.jos.find(x => x.job_order_no === k);
-          if (j) {
-            const old = j.mesin;
-            j.mesin = target;
-            j.belum_ada_mesin = false;
-            if (tObj) j.area = tObj.area;
-            addLog('PINDAH MESIN', j.job_order_no, `${old} → ${target}`);
-          }
-        });
-        state.antreanSelected = {}; saveState(); closeModal(); render();
-        showToast(`${selKeys.length} JO dipindah ke ${target}.`, true);
-      };
-    };
+    document.getElementById('btnBulkMove').onclick = () => PP.bukaAturKeMesin(selKeys);
+    document.getElementById('btnBulkTinta').onclick = () => PP.bukaIsiTinta(selKeys);
     document.getElementById('btnBulkPrio').onclick = () => {
       openModal(`
         <h2 class="modal-title">Ubah Prioritas (${selKeys.length} JO)</h2>

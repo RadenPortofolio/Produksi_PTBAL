@@ -30,3 +30,10 @@
 - Urutan `<script>` dan `<link>` di index.html jangan diacak.
 - Variabel sekarang dipakai bersama antar file, jadi jangan buat nama yang sama di dua file.
 - Struktur folder di README v7 (folder docs/) adalah susunan lama.
+
+## Tambahan v7.4
+- `js/app/12g`: aturan mesin, tinta, hot cut, kendala, double confirm
+- `js/app/15c`: Pengaturan Mesin, Isi Tinta, Atur ke Mesin, Siapkan Semua JO
+- `js/app/16c`: Jadwal (Gantt & kalender)
+- `css/10`: tampilan untuk ketiganya
+- `database/05`: jalankan sebelum deploy. Lihat `docs/README-V7.4-TINTA-KENDALA-JADWAL.md`

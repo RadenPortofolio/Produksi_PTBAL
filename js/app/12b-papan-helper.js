@@ -62,20 +62,16 @@
     const cur = idx >= 0 ? jo.steps[idx] : null;
     const div = String(cur ? cur.divisi : '').toLowerCase();
 
-    if (div.includes('finish')) {
-      const mTxt = `${jo.spec_route || ''} ${jo.mesin || ''} ${jo.item_name || ''}`.toLowerCase();
-      if (mTxt.includes('centre') || mTxt.includes('center')) return { area: 'Hot Cut & Fold', machine: 'Centre fold' };
-      if (mTxt.includes('mitre')) return { area: 'Hot Cut & Fold', machine: 'Mitre fold' };
-      return { area: 'Hot Cut & Fold', machine: 'End fold' };
-    }
+    if (div.includes('finish')) return PP.locFinishing(jo);
 
     const area = PP.detectArea(jo);
-    const areaObj = PP.AREAS.find(a => a.id === area) || PP.AREAS[1];
+    const daftar = PP.AREAS_LENGKAP || PP.AREAS;
+    const areaObj = daftar.find(a => a.id === area) || daftar[1];
     const mTxt = String(jo.mesin || '').trim();
 
-    for (const m of areaObj.machines) {
-      if (mTxt.toLowerCase().includes(m.toLowerCase())) return { area: areaObj.id, machine: m };
-    }
+    // Cocokkan nomor dulu: "Flexo - Mesin 10" jangan terbaca sebagai "Mesin 1"
+    const tepat = areaObj.machines.find(m => PP.mesinId(areaObj.id, m).toLowerCase() === PP.idMesinJo(jo).toLowerCase());
+    if (tepat) return { area: areaObj.id, machine: tepat };
     const numMatch = mTxt.match(/\d+/);
     if (numMatch) {
       const num = parseInt(numMatch[0], 10);
@@ -85,6 +81,9 @@
     }
     return { area: areaObj.id, machine: areaObj.machines[0] };
   };
+
+  // Titik status mesin: berhenti > jalan > standby > kosong
+  PP.statusTile = d => d.stopped ? 'berhenti' : d.running ? 'jalan' : (d.info && !d.info.aktif) ? 'standby' : 'kosong';
 
   // Susun beban & antrean semua mesin dari daftar JO siap
   PP.buildMachineData = function buildMachineData(readyJos) {
@@ -111,7 +110,10 @@
       bucket.totalJam += dur.jam;
     });
 
-    Object.values(map).forEach(b => {
+    Object.entries(map).forEach(([key, b]) => {
+      const [area, machine] = key.split('::');
+      b.info = PP.infoMesin(PP.mesinId(area, machine));
+      if (b.info.status === 'KENDALA' || b.info.status === 'PERBAIKAN') b.stopped = true;
       b.queue.sort((x, y) =>
         PP.safePrio(x.jo).localeCompare(PP.safePrio(y.jo)) ||
         String(x.jo.delivery_date || '').localeCompare(String(y.jo.delivery_date || ''))

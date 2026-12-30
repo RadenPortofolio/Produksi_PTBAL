@@ -38,6 +38,8 @@
   // Perbaiki deteksi area agar Woven terdeteksi ke kolom Woven
   const origDetectArea = PP.detectArea;
   PP.detectArea = function detectAreaWithWoven(jo) {
+    const dariTahap = PP.areaDariTahap ? PP.areaDariTahap(jo) : null;
+    if (dariTahap) return dariTahap;
     const txt = `${jo.area || ''} ${jo.mesin || ''} ${jo.spec_route || ''} ${jo.item_name || ''}`.toLowerCase();
     if (txt.includes('woven') || /mc\.?\s*(03|10|19)/i.test(txt)) return 'Woven';
     if (typeof origDetectArea === 'function') return origDetectArea(jo);
@@ -186,12 +188,12 @@
   const origGetAllowedMenus = window.getAllowedMenus;
   window.getAllowedMenus = function getAllowedMenusV8() {
     const acc = getAccess();
-    if (acc.isMaster) return ['dashboard', 'papan', 'input', 'kelengkapan', 'antrean', 'histori', 'laporan', 'akun', 'hp'];
-    if (acc.isPpicAdmin) return ['input', 'dashboard', 'papan', 'kelengkapan', 'histori', 'laporan', 'akun'];
-    if (acc.isPpicMaterial) return ['kelengkapan', 'dashboard', 'papan', 'antrean', 'histori', 'laporan', 'akun', 'hp'];
-    if (acc.isTlProd) return ['papan', 'antrean', 'histori', 'hp', 'akun'];
-    if (acc.isTlFin || acc.isTlQc || acc.isTlLog) return ['papan', 'histori', 'hp', 'akun'];
-    if (acc.isSales) return ['dashboard', 'papan', 'antrean', 'histori'];
+    if (acc.isMaster) return ['dashboard', 'papan', 'jadwal', 'input', 'kelengkapan', 'antrean', 'histori', 'laporan', 'akun', 'hp'];
+    if (acc.isPpicAdmin) return ['input', 'dashboard', 'papan', 'jadwal', 'kelengkapan', 'histori', 'laporan', 'akun'];
+    if (acc.isPpicMaterial) return ['kelengkapan', 'dashboard', 'papan', 'jadwal', 'antrean', 'histori', 'laporan', 'akun', 'hp'];
+    if (acc.isTlProd) return ['papan', 'jadwal', 'antrean', 'histori', 'hp', 'akun'];
+    if (acc.isTlFin || acc.isTlQc || acc.isTlLog) return ['papan', 'jadwal', 'histori', 'hp', 'akun'];
+    if (acc.isSales) return ['dashboard', 'papan', 'jadwal', 'antrean', 'histori'];
     if (acc.isTv) return ['papan'];
     return typeof origGetAllowedMenus === 'function' ? origGetAllowedMenus() : ['dashboard'];
   };
@@ -206,12 +208,13 @@
 
     // Simpan salinan lengkap PP.AREAS agar bisa dikembalikan setelah render
     const allAreas = PP.AREAS.slice();
+    PP.AREAS_LENGKAP = allAreas; // pemetaan JO -> mesin tetap memakai daftar lengkap
 
     // Jika TL Produksi area tertentu (mis. Woven), hanya tampilkan kolom areanya
     if (acc.isTlProd && acc.prodArea !== 'ALL') {
       PP.AREAS = allAreas.filter(a => a.id === acc.prodArea);
     } else if (acc.isTlFin) {
-      PP.AREAS = allAreas.filter(a => a.id === 'Hot Cut & Fold');
+      PP.AREAS = allAreas.filter(a => a.id === 'Hot Cut & Fold' || a.id === 'Ultra Sonic');
     } else if (acc.isTlQc || acc.isTlLog) {
       PP.AREAS = [];
     }
@@ -226,6 +229,7 @@
       if (typeof origRenderPapan === 'function') origRenderPapan(el);
     } finally {
       PP.AREAS = allAreas;
+      PP.AREAS_LENGKAP = null;
       state.jos = origJos;
     }
 
@@ -321,7 +325,8 @@
     const allowedAct = !jo.terkirim && acc.canUpdateStep(jo, curStep);
 
     const bar = modal.querySelector('.pp-confirm-bar');
-    if (bar && !allowedAct && !jo.terkirim) {
+    const bolehLanjutkan = curStep && curStep.status === 'BERHENTI' && PP.bolehLanjut();
+    if (bar && !allowedAct && !bolehLanjutkan && !jo.terkirim) {
       const curNama = curStep ? (curStep.divisi === 'Gudang' ? 'TL Logistik' : `TL ${curStep.divisi}`) : 'Tahap berikutnya';
       bar.innerHTML = `
         <div class="v8-readonly-note">

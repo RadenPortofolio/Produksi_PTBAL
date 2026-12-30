@@ -22,7 +22,7 @@ function makeEmptyState() {
     siapTab: 'BELUM_DICEK',
     siapArea: 'Semua',
     siapQuery: '',
-    antreanMachine: 'Flexo 1',
+    antreanMachine: 'SEMUA',
     antreanSelected: {},
     machines: JSON.parse(JSON.stringify(MACHINES)),
     hpOperatorId: 'op-flexo1',

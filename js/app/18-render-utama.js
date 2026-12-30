@@ -16,6 +16,7 @@ function render() {
   const main = document.getElementById('appMain');
   if (state.page === 'dashboard') renderDashboard(main);
   else if (state.page === 'papan') renderPapan(main);
+  else if (state.page === 'jadwal') renderJadwal(main);
   else if (state.page === 'input') renderInput(main);
   else if (state.page === 'kelengkapan') renderKelengkapan(main);
   else if (state.page === 'antrean') renderAntreanHub(main);
@@ -41,8 +42,8 @@ renderDashboard = (el) => {
   const stat = (l, v, sub, bg, fg) => `<div class="d-stat" style="background:${bg}"><span>${l}</span><b style="color:${fg}">${v}</b><small>${sub}</small></div>`;
   const top = [...act].sort((x, y) => pr(x).localeCompare(pr(y)) || String(x.delivery_date).localeCompare(String(y.delivery_date))).slice(0, 4);
   const role = (ROLES.find(r => r.id === state.role) || {}).label || '';
-  const mesin = state.machines.filter(m => !m.id.startsWith('00')).slice(0, 6).map(m => {
-    const js = act.filter(j => j.mesin === m.id);
+  const mesin = state.machines.filter(m => !m.id.startsWith('00') && m.area !== 'Hot Cut & Fold').slice(0, 6).map(m => {
+    const js = act.filter(j => PP.idMesinJo(j) === m.id);
     const pct = Math.round(js.reduce((s, j) => s + (j.qty_produksi || 0), 0) / (m.capShift || 1) * 100);
     const on = js.some(j => run.includes(j));
     return `<div class="d-row"><div><b>${esc(m.id)}</b><small>${js.length} JO</small></div><span class="badge ${on ? 'b-ok' : 'b-neu'}">${on ? 'Berjalan' : 'Idle'}</span><i><u style="width:${Math.min(100, pct)}%"></u></i><em>${pct}%</em></div>`;

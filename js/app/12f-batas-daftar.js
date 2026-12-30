@@ -7,7 +7,7 @@
 // ============================================================
 
 (function initGlobalListLimiter() {
-  const SKIP_PAGES = ['input', 'papan', 'hp']; // Halaman yang tidak dibatasi otomatis
+  const SKIP_PAGES = ['input', 'papan', 'jadwal', 'hp']; // Halaman yang tidak dibatasi otomatis
   const GROUP_SELECTORS = [
     '.flight-group',
     '.kel-card',

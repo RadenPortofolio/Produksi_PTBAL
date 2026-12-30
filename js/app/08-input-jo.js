@@ -458,6 +458,8 @@ function renderInput(el) {
           <input class="input" id="mGroup" name="group" placeholder="Item Group (mis. Woven Label)">
           <input class="input" id="mProg" name="prog" value="${esc(DEFAULT_MANUAL_STATUS)}" placeholder="Progress Status" required>
           <input class="input" id="mFac" name="fac" placeholder="Mesin (mis. MC.03 Woven)">
+          <input class="input" name="tinta" list="daftarTinta" placeholder="Warna tinta (Hitam / Putih / warna lain, opsional)" style="grid-column:1/-1">
+          <datalist id="daftarTinta"><option value="Hitam"><option value="Putih"></datalist>
           <input class="input" id="mSpec" name="spec" placeholder="Item & Rute (mis. HKGN 25X50 [WOVEN >> SONIC >> QC >> PACK])" style="grid-column:1/-1" required>
           <label style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;grid-column:1/-1">
             <input type="checkbox" name="penting"> Tandai Penting
@@ -795,6 +797,7 @@ function renderInput(el) {
         delivery_date: deliv,
         delivery_missing: false,
         penting: !!fd.get('penting'),
+        tinta: PP.normTinta(fd.get('tinta')),
         manualPriority: '', manualPriorityReason: '',
         area: parsed.areaProd, mesin: parsed.mesin,
         factory_ecount: fac,
