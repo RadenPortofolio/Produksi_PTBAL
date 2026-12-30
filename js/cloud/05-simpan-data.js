@@ -1,12 +1,50 @@
 'use strict';
 
-  async function pushDiff(state) {
+  // Pengaman kunci sinkronisasi berbasis penghitung (agar 2 proses simpan tidak saling mematikan status isSyncing)
+  let ptbalSyncActiveCount = 0;
+  let ptbalSyncReleaseTimer = null;
+
+  function beginCloudSync() {
+    clearTimeout(ptbalSyncReleaseTimer);
+    ptbalSyncActiveCount++;
+    isSyncing = true;
+  }
+
+  function endCloudSync() {
+    ptbalSyncActiveCount = Math.max(0, ptbalSyncActiveCount - 1);
+    if (ptbalSyncActiveCount === 0) {
+      clearTimeout(ptbalSyncReleaseTimer);
+      ptbalSyncReleaseTimer = setTimeout(() => {
+        if (ptbalSyncActiveCount === 0) isSyncing = false;
+      }, 350);
+    }
+  }
+
+  function resetCloudMemory() {
+    clearTimeout(syncTimer);
+    clearTimeout(reloadTimer);
+    clearTimeout(ptbalSyncReleaseTimer);
+    ptbalSyncActiveCount = 0;
+    isSyncing = false;
+    syncPending = false;
+    hydrated = false;
+    lastJobSnapshots.clear();
+    versions.clear();
+    lastMachineSnapshot = '';
+    lastPriorityDays = null;
+  }
+
+  async function pushDiff(stateArg) {
     syncPending = false;
     if (!sb || !online || !userProfile || !hydrated) return;
     const role = userProfile.role;
     if (READONLY_ROLES.includes(role)) return;
 
-    isSyncing = true;
+    // Selalu ambil state paling baru dari aplikasi (mencegah kirim data basi setelah Undo / refresh)
+    const state = (ctx && typeof ctx.getState === 'function') ? ctx.getState() : stateArg;
+    if (!state) return;
+
+    beginCloudSync();
     try {
       const changedJobs = [];
       for (const j of (state.jos || [])) {
@@ -92,7 +130,7 @@
         }
       }
     } finally {
-      setTimeout(() => { isSyncing = false; }, 350);
+      endCloudSync();
     }
   }
 

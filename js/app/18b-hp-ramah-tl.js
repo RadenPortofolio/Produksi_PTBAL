@@ -1,11 +1,11 @@
 'use strict';
 
 // ============================================================
-// 18B. MODE HP RAMAH ORANG TUA & TL DIVISI (V8)
-//      - Tombol besar: Scan Foto JO (pojok kanan atas) & Ketik 4 Angka
-//      - 3 Tab sederhana: Antrean, Dikerjakan, Selesai
+// 18B. MODE HP RAMAH ORANG TUA & TL DIVISI (V8 - CLEAN SVG)
+//      - Tanpa emoji: seluruh ikon menggunakan SVG garis bersih
+//      - Bar navigasi bawah modern (Tugas | Scan JO | Akun)
 //      - Khusus PPIC Material: Cek Kesiapan Material di HP
-//      - Khusus Master: Bisa ganti-ganti Divisi & Area langsung di HP
+//      - Khusus Master: Simulasi semua Divisi & Area langsung di HP
 // ============================================================
 
 (function initModeHpRamahTl() {
@@ -16,6 +16,26 @@
     activeJo: '',
     masterDiv: 'Produksi',
     masterArea: 'ALL'
+  };
+
+  // Helper ikon SVG bersih (konsisten dengan tema PT BAL)
+  const svg = (inner, size = 20) =>
+    `<svg class="v8-ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+
+  const ICO = {
+    bell:   svg('<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>', 19),
+    scan:   svg('<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/>', 24),
+    scanSm: svg('<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/>', 20),
+    search: svg('<circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>', 22),
+    list:   svg('<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>', 21),
+    user:   svg('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>', 21),
+    back:   svg('<polyline points="15 18 9 12 15 6"/>', 18),
+    play:   svg('<polygon points="6 4 20 12 6 20 6 4"/>', 18),
+    check:  svg('<path d="M20 6L9 17l-5-5"/>', 19),
+    alert:  svg('<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>', 19),
+    stop:   svg('<rect x="6" y="6" width="12" height="12" rx="2"/>', 18),
+    clock:  svg('<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>', 18),
+    logout: svg('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>', 18)
   };
 
   function getHpContext() {
@@ -37,12 +57,8 @@
       };
     }
 
-    if (acc.isPpicMaterial) {
-      return { acc, nama: prof.full_name || 'PPIC Material', mode: 'MATERIAL', divisi: 'Material', area: 'ALL', label: 'Cek Kesiapan Material' };
-    }
-    if (acc.isPpicAdmin) {
-      return { acc, nama: prof.full_name || 'PPIC Admin', mode: 'ADMIN_INFO', divisi: 'PPIC Admin', area: 'ALL', label: 'PPIC Admin (Input di Laptop)' };
-    }
+    if (acc.isPpicMaterial) return { acc, nama: prof.full_name || 'PPIC Material', mode: 'MATERIAL', divisi: 'Material', area: 'ALL', label: 'Cek Kesiapan Material' };
+    if (acc.isPpicAdmin)    return { acc, nama: prof.full_name || 'PPIC Admin', mode: 'ADMIN_INFO', divisi: 'PPIC Admin', area: 'ALL', label: 'PPIC Admin (Input di Laptop)' };
     if (acc.isTlProd) {
       return {
         acc,
@@ -70,7 +86,6 @@
     return det === area;
   }
 
-  // Ambil daftar JO untuk divisi HP aktif
   function getHpLists(ctx) {
     const all = Array.isArray(state.jos) ? state.jos : [];
     if (ctx.mode === 'MATERIAL') {
@@ -93,7 +108,6 @@
         selesai.push(j);
         return;
       }
-      // Aturan anti-loncat: tahap sebelumnya wajib selesai & material wajib SIAP
       if (ctx.divisi === 'Produksi' && j.readiness !== 'SIAP') return;
       const prevOk = steps.slice(0, idx).every(x => x.status === 'SELESAI');
       if (!prevOk) return;
@@ -111,7 +125,6 @@
     return { antre, kerja, selesai: selesai.slice(0, 30) };
   }
 
-  // Buka JO dari hasil Scan Foto atau Ketik Cepat (dengan pengecekan anti-loncat yang ramah)
   function bukaJoDiHp(joNo, ctx) {
     const j = (state.jos || []).find(x => x.job_order_no === joNo);
     if (!j) { showToast('Nomor JO tidak ditemukan.'); return; }
@@ -156,7 +169,6 @@
     render();
   }
 
-  // Konfirmasi dialog besar & jelas (ramah orang tua)
   function konfirmasiBesar(judul, pesan, teksBtn, warnaCls, onOk) {
     openModal(`
       <div class="v8-cfm">
@@ -172,7 +184,6 @@
     document.getElementById('v8CfmYes').onclick = () => { closeModal(); onOk(); };
   }
 
-  // Eksekusi update status langkah JO (sinkron Laptop & HP)
   function jalankanAksiStep(j, ctx, aksi) {
     const st = stepOf(j, ctx.divisi);
     const jam = nowTime();
@@ -181,7 +192,7 @@
       konfirmasiBesar(
         'Konfirmasi Material Siap?',
         `Flight <strong>${esc(j.flight_no)}</strong> (${esc(j.job_order_no)}) akan masuk ke antrean produksi.`,
-        '✓ YA, MATERIAL SIAP', 'is-ok',
+        'YA, MATERIAL SIAP', 'is-ok',
         () => {
           captureUndo();
           j.readiness = 'SIAP';
@@ -228,7 +239,7 @@
     if (aksi === 'STOP') {
       openModal(`
         <div class="v8-cfm">
-          <h2 style="margin:0 0 8px;font-size:20px;color:#991B1B">⛔ Lapor Ada Kendala</h2>
+          <h2 class="v8-title-row" style="margin:0 0 8px;font-size:20px;color:#991B1B">${ICO.alert} <span>Lapor Ada Kendala</span></h2>
           <div style="font-size:14px;margin-bottom:10px">Pilih atau ketik penyebab berhenti untuk <strong>${esc(j.flight_no)}</strong>:</div>
           <div class="v8-reason-list">
             ${(STOP_REASONS || ['Mesin trouble', 'Bahan habis']).map(r => `
@@ -263,7 +274,7 @@
       const isLog = ctx.divisi === 'Gudang';
       openModal(`
         <div class="v8-cfm">
-          <h2 style="margin:0 0 8px;font-size:20px;color:#166534">✓ ${isLog ? 'Konfirmasi Kirim Customer' : 'Selesai Tahap ' + esc(ctx.divisi)}</h2>
+          <h2 class="v8-title-row" style="margin:0 0 8px;font-size:20px;color:#166534">${ICO.check} <span>${isLog ? 'Konfirmasi Kirim Customer' : 'Selesai Tahap ' + esc(ctx.divisi)}</span></h2>
           <div style="font-size:14px;margin-bottom:12px">
             Flight <strong>${esc(j.flight_no)}</strong> · Target <strong>${fmtNum(j.qty_produksi)} pcs</strong>
           </div>
@@ -273,7 +284,7 @@
           <input type="number" id="v8QtyRej" class="v8-big-inp tnum" value="0" min="0" inputmode="numeric">
           <div class="v8-cfm-btns" style="margin-top:16px">
             <button type="button" class="v8-hp-btn is-outline" id="v8DoneCancel">Batal</button>
-            <button type="button" class="v8-hp-btn is-ok" id="v8DoneOk">✓ YA, SELESAI</button>
+            <button type="button" class="v8-hp-btn is-ok" id="v8DoneOk">YA, SELESAI</button>
           </div>
         </div>
       `);
@@ -308,7 +319,6 @@
     }
   }
 
-  // Render Utama Mode HP (Ramah Orang Tua & Tema Merah-Putih PT BAL)
   window.renderHp = function renderHpRamahV8(el) {
     const ctx = getHpContext();
     const lists = getHpLists(ctx);
@@ -333,14 +343,13 @@
           </select>` : ''}
       </div>` : '';
 
-    // Kartu JO besar & mudah dibaca
     const renderKartuHp = (j) => {
       const p = calcPriority(j, state.priorityDays);
       const late = !j.terkirim && isLate(j);
       const st = stepOf(j, ctx.divisi);
       const statusTxt = ctx.mode === 'MATERIAL'
-        ? (j.readiness === 'SIAP' ? '✓ Siap' : j.readiness === 'TAHAN' ? '⚠ Ditahan' : 'Perlu Cek')
-        : (j.terkirim ? '✓ Terkirim' : st ? st.status : '-');
+        ? (j.readiness === 'SIAP' ? 'Siap' : j.readiness === 'TAHAN' ? 'Ditahan' : 'Perlu Cek')
+        : (j.terkirim ? 'Terkirim' : st ? st.status : '-');
 
       return `
         <button type="button" class="v8-jo-card bl-${p}" data-hp-open="${esc(j.job_order_no)}">
@@ -380,34 +389,34 @@
       if (ctx.mode === 'MATERIAL') {
         if (j.readiness !== 'SIAP') {
           aksiHtml = `
-            <button type="button" class="v8-hp-btn is-ok" data-hp-act="MAT_SIAP">✓ KONFIRMASI MATERIAL SIAP</button>
-            <button type="button" class="v8-hp-btn is-warn" data-hp-act="MAT_TAHAN">⚠ ADA KENDALA / TAHAN</button>`;
+            <button type="button" class="v8-hp-btn is-ok" data-hp-act="MAT_SIAP">${ICO.check} <span>KONFIRMASI MATERIAL SIAP</span></button>
+            <button type="button" class="v8-hp-btn is-warn" data-hp-act="MAT_TAHAN">${ICO.alert} <span>ADA KENDALA / TAHAN</span></button>`;
         } else {
-          aksiHtml = `<div class="v8-done-banner">✓ Material JO ini sudah berstatus SIAP.</div>`;
+          aksiHtml = `<div class="v8-done-banner">${ICO.check} <span>Material JO ini sudah berstatus SIAP.</span></div>`;
         }
       } else if (st && !j.terkirim) {
         if (ctx.divisi === 'Gudang') {
-          aksiHtml = `<button type="button" class="v8-hp-btn is-ok" data-hp-act="KIRIM">✓ KONFIRMASI KIRIM CUSTOMER</button>`;
+          aksiHtml = `<button type="button" class="v8-hp-btn is-ok" data-hp-act="KIRIM">${ICO.check} <span>KONFIRMASI KIRIM CUSTOMER</span></button>`;
         } else if (st.status === 'MENUNGGU') {
-          aksiHtml = `<button type="button" class="v8-hp-btn is-red" data-hp-act="MULAI">▶ MULAI KERJAKAN</button>`;
+          aksiHtml = `<button type="button" class="v8-hp-btn is-red" data-hp-act="MULAI">${ICO.play} <span>MULAI KERJAKAN</span></button>`;
         } else if (st.status === 'DIKERJAKAN') {
           aksiHtml = `
-            <div class="v8-run-banner">⚙ Sedang dikerjakan sejak ${esc(st.mulaiJam || st.started_at || 'tadi')}</div>
-            <button type="button" class="v8-hp-btn is-ok" data-hp-act="SELESAI">✓ SELESAI / SERAH TAHAP BERIKUTNYA</button>
-            <button type="button" class="v8-hp-btn is-warn" data-hp-act="STOP">⛔ ADA MASALAH (BERHENTI)</button>`;
+            <div class="v8-run-banner">${ICO.clock} <span>Sedang dikerjakan sejak ${esc(st.mulaiJam || st.started_at || 'tadi')}</span></div>
+            <button type="button" class="v8-hp-btn is-ok" data-hp-act="SELESAI">${ICO.check} <span>SELESAI / SERAH TAHAP BERIKUTNYA</span></button>
+            <button type="button" class="v8-hp-btn is-warn" data-hp-act="STOP">${ICO.stop} <span>ADA MASALAH (BERHENTI)</span></button>`;
         } else if (st.status === 'BERHENTI') {
           aksiHtml = `
-            <div class="v8-stop-banner">⛔ BERHENTI: ${esc(st.stopReason || st.stop_reason || 'Ada kendala')}</div>
-            <button type="button" class="v8-hp-btn is-red" data-hp-act="LANJUT">▶ LANJUTKAN KERJA</button>`;
+            <div class="v8-stop-banner">${ICO.alert} <span>BERHENTI: ${esc(st.stopReason || st.stop_reason || 'Ada kendala')}</span></div>
+            <button type="button" class="v8-hp-btn is-red" data-hp-act="LANJUT">${ICO.play} <span>LANJUTKAN KERJA</span></button>`;
         } else {
-          aksiHtml = `<div class="v8-done-banner">✓ Tahap ${esc(ctx.divisi)} sudah SELESAI.</div>`;
+          aksiHtml = `<div class="v8-done-banner">${ICO.check} <span>Tahap ${esc(ctx.divisi)} sudah SELESAI.</span></div>`;
         }
       } else {
-        aksiHtml = `<div class="v8-done-banner">✓ JO ini sudah selesai &amp; terkirim.</div>`;
+        aksiHtml = `<div class="v8-done-banner">${ICO.check} <span>JO ini sudah selesai &amp; terkirim.</span></div>`;
       }
 
       bodyHtml = `
-        <button type="button" class="v8-back-btn" id="v8HpBack">← Kembali ke Daftar</button>
+        <button type="button" class="v8-back-btn" id="v8HpBack">${ICO.back} <span>Kembali ke Daftar</span></button>
         <div class="v8-detail-card">
           <div class="v8-jo-top">
             <span class="v8-detail-fl tnum">${esc(j.flight_no || '-')}</span>
@@ -436,11 +445,13 @@
         : pool.slice(0, 12);
 
       bodyHtml = `
-        <button type="button" class="v8-back-btn" id="v8HpBack">← Kembali ke Daftar</button>
+        <button type="button" class="v8-back-btn" id="v8HpBack">${ICO.back} <span>Kembali ke Daftar</span></button>
         <div class="v8-search-card">
           <label class="v8-lbl" for="v8HpSearchInp">Ketik 4 angka terakhir Flight atau No. JO:</label>
           <input type="search" id="v8HpSearchInp" class="v8-big-inp" placeholder="Contoh: 0640 atau nama customer..." value="${esc(HP_STATE.searchQ)}">
-          <button type="button" class="v8-hp-btn is-red" id="v8HpOpenScan2" style="margin-top:10px">📷 Atau Scan Foto Pojok Kanan Atas JO</button>
+          <button type="button" class="v8-hp-btn is-red" id="v8HpOpenScan2" style="margin-top:10px">
+            ${ICO.scanSm} <span>Scan Foto Pojok Kanan Atas JO</span>
+          </button>
         </div>
         <div class="v8-list-stack">
           ${shown.length ? shown.map(renderKartuHp).join('') : `<div class="empty-box">Tidak ada JO yang cocok.</div>`}
@@ -453,9 +464,8 @@
           <div class="v8-detail-row"><span>Email</span><strong>${esc(prof.email || '-')}</strong></div>
           <div class="v8-detail-row"><span>Tugas / Bagian</span><strong>${esc(ctx.label)}</strong></div>
         </div>
-        <button type="button" class="v8-hp-btn is-warn" id="v8HpLogout">Keluar dari Akun</button>`;
+        <button type="button" class="v8-hp-btn is-warn" id="v8HpLogout">${ICO.logout} <span>Keluar dari Akun</span></button>`;
     } else {
-      // TAMPILAN UTAMA: 2 TOMBOL RAKSASA + 3 TAB
       const t1 = ctx.mode === 'MATERIAL' ? 'Belum Dicek' : 'Antrean';
       const t2 = ctx.mode === 'MATERIAL' ? 'Ditahan' : 'Dikerjakan';
       const t3 = ctx.mode === 'MATERIAL' ? 'Siap' : 'Selesai';
@@ -464,15 +474,15 @@
       bodyHtml = `
         <div class="v8-hero-btns">
           <button type="button" class="v8-hero-scan" id="v8HpOpenScan">
-            <span class="v8-hero-ico">📷</span>
+            <span class="v8-btn-ico-badge is-light">${ICO.scan}</span>
             <span>
               <strong>SCAN FOTO JO</strong>
-              <small>Foto pojok kanan atas kertas JO</small>
+              <small>Pojok kanan atas kertas JO</small>
             </span>
           </button>
           <button type="button" class="v8-hero-type" id="v8HpOpenSearch">
-            <span>⌨️</span>
-            <strong>Ketik Nomor</strong>
+            <span class="v8-btn-ico-badge is-soft">${ICO.search}</span>
+            <strong>Cari Nomor</strong>
           </button>
         </div>
 
@@ -492,12 +502,10 @@
         <header class="v8-hp-hdr">
           <div class="v8-hp-hdr-top">
             <img src="${LOGO_URI}" alt="PT BAL">
-            <div style="display:flex;gap:6px;align-items:center">
-              <button type="button" class="m-bell" id="v8HpBell" title="Notifikasi">
-                <span>🔔</span>
-                <span class="notif-dot js-notif-badge" style="display:${state.notifUnread > 0 ? 'inline-flex' : 'none'}">${state.notifUnread || 0}</span>
-              </button>
-            </div>
+            <button type="button" class="m-bell" id="v8HpBell" title="Notifikasi" aria-label="Notifikasi">
+              ${ICO.bell}
+              <span class="notif-dot js-notif-badge" style="display:${state.notifUnread > 0 ? 'inline-flex' : 'none'}">${state.notifUnread || 0}</span>
+            </button>
           </div>
           <h2>${esc(ctx.label)}</h2>
           <div class="v8-hp-sub">${esc(ctx.nama)}</div>
@@ -506,10 +514,21 @@
 
         <div class="v8-hp-body">${bodyHtml}</div>
 
-        <nav class="v8-hp-nav">
-          <button type="button" class="${HP_STATE.view === 'list' || HP_STATE.view === 'detail' ? 'on' : ''}" data-hp-nav="list">📋<br>Tugas</button>
-          <button type="button" class="${HP_STATE.view === 'search' ? 'on' : ''}" data-hp-nav="scan">📷<br>Scan JO</button>
-          <button type="button" class="${HP_STATE.view === 'akun' ? 'on' : ''}" data-hp-nav="akun">👤<br>Akun</button>
+        <nav class="v8-hp-nav" aria-label="Navigasi HP">
+          <button type="button" class="v8-nav-item ${HP_STATE.view === 'list' || HP_STATE.view === 'detail' ? 'on' : ''}" data-hp-nav="list">
+            <span class="v8-nav-pill">${ICO.list}</span>
+            <span class="v8-nav-lbl">Tugas</span>
+          </button>
+
+          <button type="button" class="v8-nav-scan" data-hp-nav="scan" aria-label="Scan Foto JO">
+            <span class="v8-nav-scan-fab">${ICO.scan}</span>
+            <span class="v8-nav-lbl">Scan JO</span>
+          </button>
+
+          <button type="button" class="v8-nav-item ${HP_STATE.view === 'akun' ? 'on' : ''}" data-hp-nav="akun">
+            <span class="v8-nav-pill">${ICO.user}</span>
+            <span class="v8-nav-lbl">Akun</span>
+          </button>
         </nav>
       </div>
     `;

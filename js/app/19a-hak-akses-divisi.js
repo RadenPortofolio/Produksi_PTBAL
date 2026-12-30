@@ -81,11 +81,18 @@
     const isMaster = role === 'master';
     const isPpic = role === 'ppic';
 
-    // Bedakan PPIC Admin (Input Saja) vs PPIC Produksi/Material (Cek Kesiapan Material)
-    const isPpicAdmin = isPpic && (
-      divTxt.includes('admin') || nameTxt.includes('admin') || mailTxt.includes('admin')
-    ) && !divTxt.includes('material') && !divTxt.includes('produksi');
+    // Bedakan PPIC Admin (Input JO) vs PPIC Material/Produksi (Cek Kesiapan Material)
+    const isMaterialHint = (
+      divTxt.includes('material') || divTxt.includes('kesiapan') || divTxt.includes('produksi') ||
+      nameTxt.includes('material') || mailTxt.includes('material')
+    );
+    const isAdminHint = (
+      divTxt.includes('admin') || divTxt.includes('input') ||
+      nameTxt.includes('admin') || nameTxt.includes('input') ||
+      mailTxt.includes('admin') || mailTxt.includes('input')
+    );
 
+    const isPpicAdmin = isPpic && isAdminHint && !isMaterialHint;
     const isPpicMaterial = isPpic && !isPpicAdmin;
 
     const isTlProd = role === 'produksi';
@@ -302,19 +309,23 @@
       const acc = getAccess();
       if (acc.canCheckMaterial) return;
 
-      const modal = document.getElementById('modalBox');
+      // Cari di wadah modal kelengkapan (.kel-modal-backdrop) maupun modal standar (#modalBox)
+      const modal = document.querySelector('.kel-modal-backdrop') || document.getElementById('modalBox');
       if (!modal) return;
+
       const btnReady = modal.querySelector('#kelBtnAskReady');
       const btnHold = modal.querySelector('#kelBtnHold');
+      const btnYesReady = modal.querySelector('#kelBtnYesReady');
       if (btnReady) btnReady.remove();
       if (btnHold) btnHold.remove();
+      if (btnYesReady) btnYesReady.remove();
 
-      const foot = modal.querySelector('.kel-det-foot');
-      if (foot) {
+      const foot = modal.querySelector('.kel-det-foot') || modal.querySelector('.kel-modal-actions');
+      if (foot && !foot.querySelector('.v8-readonly-note')) {
         const note = document.createElement('div');
         note.className = 'v8-readonly-note';
         note.style.marginRight = 'auto';
-        note.innerHTML = `Hanya <strong>PPIC Produksi (Material)</strong> atau Master yang bisa mengubah status kesiapan material.`;
+        note.innerHTML = `Hanya <strong>PPIC Material</strong> atau Master yang bisa mengubah status kesiapan material.`;
         foot.prepend(note);
       }
     };

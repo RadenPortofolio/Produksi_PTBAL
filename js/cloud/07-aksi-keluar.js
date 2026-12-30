@@ -1,14 +1,19 @@
 'use strict';
 
   function queuePush(state) {
-    pushChain = pushChain.then(() => pushDiff(state)).catch(e => console.error('[PTBAL_CLOUD] push err:', e));
+    pushChain = pushChain
+      .then(() => pushDiff(state))
+      .catch(e => console.error('[PTBAL_CLOUD] push err:', e));
   }
 
-  function scheduleSync(state) {
+  function scheduleSync() {
     if (!online || !sb) return;
     clearTimeout(syncTimer);
     syncPending = true;
-    syncTimer = setTimeout(() => queuePush(state), 400);
+    syncTimer = setTimeout(() => {
+      const latest = (ctx && typeof ctx.getState === 'function') ? ctx.getState() : null;
+      queuePush(latest);
+    }, 400);
   }
 
   async function pushLog(logItem) {
@@ -17,12 +22,12 @@
     writeQ(LOGQ, readQ(LOGQ, []).concat({ k: Date.now() + '-' + Math.random(), row: {
       ts_text: logItem.ts || '', user_name: logItem.user || '', divisi: logItem.divisi || '',
       jo_no: logItem.jo || '-', aksi: logItem.aksi || '', detail: logItem.detail || '' } }));
-    scheduleSync(ctx.getState());
+    scheduleSync();
   }
 
   async function deleteJob(jobOrderNo) {
     if (!online || !sb || !userProfile || userProfile.role !== 'master') return false;
-    isSyncing = true;
+    beginCloudSync();
     try {
       const { data, error } = await sb.from('job_orders').delete().eq('job_order_no', jobOrderNo).select('job_order_no');
       if (error) {
@@ -32,14 +37,16 @@
       }
       if (!data.length) { if (ctx.showToast) ctx.showToast('JO tidak terhapus di cloud.'); return false; }
       lastJobSnapshots.delete(jobOrderNo);
+      versions.delete(jobOrderNo);
       return true;
     } finally {
-      setTimeout(() => { isSyncing = false; }, 350);
+      endCloudSync();
     }
   }
 
   async function signOut() {
     if (!sb) return;
+    resetCloudMemory();
     await sb.auth.signOut();
     localStorage.removeItem('ptbal_produksi_v7_prod');
     ensureAuthOverlay();

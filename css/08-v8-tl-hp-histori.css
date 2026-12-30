@@ -295,3 +295,103 @@
   line-height: 1;
   letter-spacing: 0.1px;
 }
+
+/* ============================================================
+   PERBAIKAN QA GELOMBANG 1: Z-INDEX TOAST, AREA AMAN HP & DARK MODE
+   ============================================================ */
+
+/* 1. Pastikan notifikasi Toast selalu tampil di atas modal Kelengkapan (9999) */
+.toast-wrap {
+  z-index: 10050 !important;
+}
+
+/* 2. Ruang aman bawah di Mode HP agar kartu terakhir tidak ketutup tombol Scan FAB */
+.v8-hp-body {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+/* 3. Cegah iOS auto-zoom saat tap input/select di layar HP & haluskan scroll modal */
+@media (max-width: 960px) {
+  .input,
+  .select,
+  .textarea,
+  .v8-big-inp,
+  .v8-master-bar select {
+    font-size: 16px;
+  }
+
+  .modal {
+    max-height: calc(100dvh - 32px);
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+}
+
+/* 4. Dukungan Mode Gelap (data-theme="dark") untuk komponen V8 & Mode HP */
+[data-theme="dark"] .v8-hp-shell {
+  background: var(--bg, #141013);
+  color: var(--text, #F6EFF1);
+}
+
+[data-theme="dark"] .v8-hero-type,
+[data-theme="dark"] .v8-hp-tabs button,
+[data-theme="dark"] .v8-jo-card,
+[data-theme="dark"] .v8-back-btn,
+[data-theme="dark"] .v8-detail-card,
+[data-theme="dark"] .v8-search-card,
+[data-theme="dark"] .v8-info-card,
+[data-theme="dark"] .v8-pick-card,
+[data-theme="dark"] .v8-big-btn.is-white,
+[data-theme="dark"] .v8-hp-btn.is-outline,
+[data-theme="dark"] .v8-reason-chip,
+[data-theme="dark"] .v8-hp-nav {
+  background: var(--surface, #1E181C);
+  color: var(--text, #F6EFF1);
+  border-color: var(--border, #352A30);
+}
+
+[data-theme="dark"] .v8-hp-tabs button.on {
+  background: #B50E1B;
+  border-color: #B50E1B;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .v8-jo-fl,
+[data-theme="dark"] .v8-jo-cu,
+[data-theme="dark"] .v8-pick-jo,
+[data-theme="dark"] .v8-lbl,
+[data-theme="dark"] .v8-guide-txt {
+  color: var(--text, #F6EFF1);
+}
+
+[data-theme="dark"] .v8-jo-no,
+[data-theme="dark"] .v8-jo-item,
+[data-theme="dark"] .v8-detail-no,
+[data-theme="dark"] .v8-detail-row span,
+[data-theme="dark"] .v8-scan-sub,
+[data-theme="dark"] .v8-pick-meta,
+[data-theme="dark"] .v8-nav-item {
+  color: var(--text-muted, #B8A7AE);
+}
+
+[data-theme="dark"] .v8-jo-foot,
+[data-theme="dark"] .v8-detail-row {
+  border-color: var(--border, #352A30);
+}
+
+[data-theme="dark"] .v8-big-inp {
+  background: var(--surface-2, #272025);
+  color: var(--text, #F6EFF1);
+  border-color: var(--border-strong, #4A3A42);
+}
+
+[data-theme="dark"] .v8-readonly-note,
+[data-theme="dark"] .v8-scan-guide {
+  background: rgba(181, 14, 27, 0.14);
+  border-color: rgba(243, 209, 213, 0.25);
+  color: #F6EFF1;
+}
+
+[data-theme="dark"] .v8-nav-scan-fab {
+  border-color: var(--surface, #1E181C);
+}
