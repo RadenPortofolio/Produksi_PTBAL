@@ -40,7 +40,7 @@ function showJoDetailModal(joNo) {
         ${canEdit && !j.terkirim && getAllowedMenus().includes('hp') ? `<button class="btn btn-sm btn-primary" id="mOpenInHp">Buka di Mode HP</button>` : ''}
       </div>
     ` : ''}
-  `);
+  `, { drawer: true });
   document.getElementById('mClose').onclick = closeModal;
   const bUrg = document.getElementById('mToggleUrgent');
   if (bUrg) bUrg.onclick = () => {

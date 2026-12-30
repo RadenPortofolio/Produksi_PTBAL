@@ -1,5 +1,8 @@
 'use strict';
 
+  const ARCHIVE_RECENT_DAYS = 14;
+  const ARCHIVE_RECENT_LIMIT = 200;
+
   async function fetchUserProfile(user) {
     const { data, error } = await sb
       .from('user_profiles')
@@ -16,16 +19,86 @@
     return data;
   }
 
-  // Supabase membatasi 1000 baris per permintaan
+  // Tarik semua JO AKTIF (terkirim = false) + JO TERKIRIM terbaru (14 hari terakhir)
+  // agar memori HP & localStorage tetap ringan walau arsip sudah ribuan baris.
   async function fetchAllJobs() {
-    const all = [];
+    const activeRows = [];
     for (let from = 0; ; from += 1000) {
-      const { data, error } = await sb.from('job_orders').select('*')
-        .order('delivery_date', { ascending: true }).order('job_order_no').range(from, from + 999);
+      const { data, error } = await sb
+        .from('job_orders')
+        .select('*')
+        .eq('terkirim', false)
+        .order('delivery_date', { ascending: true })
+        .order('job_order_no')
+        .range(from, from + 999);
       if (error) return { data: null, error };
-      all.push(...data);
-      if (data.length < 1000) return { data: all, error: null };
+      activeRows.push(...data);
+      if (data.length < 1000) break;
     }
+
+    const cutoffIso = new Date(Date.now() - ARCHIVE_RECENT_DAYS * 86400000).toISOString();
+    const { data: recentDone, error: doneErr } = await sb
+      .from('job_orders')
+      .select('*')
+      .eq('terkirim', true)
+      .gte('updated_at', cutoffIso)
+      .order('updated_at', { ascending: false })
+      .limit(ARCHIVE_RECENT_LIMIT);
+
+    if (doneErr) {
+      console.warn('[PTBAL_CLOUD] gagal muat JO terkirim terbaru:', doneErr);
+    }
+
+    const byNo = new Map();
+    activeRows.forEach(r => byNo.set(r.job_order_no, r));
+    (recentDone || []).forEach(r => {
+      if (!byNo.has(r.job_order_no)) byNo.set(r.job_order_no, r);
+    });
+
+    return { data: Array.from(byNo.values()), error: null };
+  }
+
+  // Ambil halaman Arsip JO Terkirim langsung dari Supabase (berhalaman + cari di server)
+  async function fetchArchivePage(opts = {}) {
+    if (!sb || !online) return { rows: [], total: 0, error: 'Offline' };
+    const page = Math.max(1, Number(opts.page) || 1);
+    const pageSize = Math.min(100, Math.max(10, Number(opts.pageSize) || 25));
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
+    const area = String(opts.area || 'ALL').trim();
+    const rawQ = String(opts.query || '').replace(/[,()%*]/g, ' ').trim();
+
+    let q = sb
+      .from('job_orders')
+      .select('*', { count: 'exact' })
+      .eq('terkirim', true);
+
+    if (area && area !== 'ALL') {
+      q = q.ilike('area', `%${area}%`);
+    }
+    if (rawQ) {
+      q = q.or([
+        `job_order_no.ilike.%${rawQ}%`,
+        `flight_no.ilike.%${rawQ}%`,
+        `customer_name.ilike.%${rawQ}%`,
+        `item_name.ilike.%${rawQ}%`,
+        `po_customer.ilike.%${rawQ}%`
+      ].join(','));
+    }
+
+    const { data, count, error } = await q
+      .order('updated_at', { ascending: false })
+      .range(from, to);
+
+    if (error) {
+      console.error('[PTBAL_CLOUD] fetchArchivePage err:', error);
+      return { rows: [], total: 0, error: error.message };
+    }
+    return {
+      rows: (data || []).map(mapDbToJo),
+      total: Number(count) || 0,
+      error: null
+    };
   }
 
   function mergeJobs(cur, rows) {

@@ -66,3 +66,16 @@
     signOut,
     forceRefresh
   };
+
+  window.PTBAL_CLOUD = {
+    init,
+    isOnline: () => online,
+    getProfile: () => userProfile,
+    scheduleSync,
+    pushLog,
+    deleteJob,
+    signOut,
+    forceRefresh,
+    fetchArchivePage,
+    getArchiveRecentDays: () => ARCHIVE_RECENT_DAYS
+  };

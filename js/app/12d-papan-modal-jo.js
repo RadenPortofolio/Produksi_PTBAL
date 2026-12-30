@@ -138,7 +138,7 @@
       <div class="pp-confirm-bar">
         ${confirmControlsHtml}
       </div>
-    `);
+    `, { drawer: true });
 
     const commitAction = (logType, logDetail, toastMsg, allowUndo = true) => {
       if (typeof addLog === 'function') addLog(logType, jo.job_order_no, logDetail);
