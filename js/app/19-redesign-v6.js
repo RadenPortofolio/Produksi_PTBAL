@@ -388,3 +388,113 @@
     });
   }
 })();
+
+// ============================================================
+// DRAG-TO-SCROLL PAPAN PRODUKSI (GESER KANAN-KIRI DENGAN MOUSE)
+// ============================================================
+(function initPpBoardDragScroll() {
+  // Cegah listener terpasang ganda
+  if (window.__ppBoardDragReady) return;
+  window.__ppBoardDragReady = true;
+
+  // --- Pengaturan yang mudah diubah ---
+  const DRAG_THRESHOLD = 6; // Jarak minimal (px) agar dianggap menggeser, bukan klik kartu
+  const DRAG_SPEED = 1;     // Kecepatan geser (1 = pas mengikuti mouse, 1.3 = lebih cepat)
+
+  const drag = {
+    active: false,
+    isDragging: false,
+    board: null,
+    startX: 0,
+    startScrollLeft: 0
+  };
+  let suppressClick = false;
+  let suppressTimer = null;
+
+  function endDrag() {
+    if (!drag.active) return;
+
+    if (drag.isDragging) {
+      suppressClick = true;
+      clearTimeout(suppressTimer);
+      // Batalkan flag setelah event click pada giliran yang sama selesai
+      suppressTimer = setTimeout(() => { suppressClick = false; }, 60);
+    }
+
+    if (drag.board) drag.board.classList.remove('is-dragging');
+    drag.active = false;
+    drag.isDragging = false;
+    drag.board = null;
+  }
+
+  document.addEventListener('pointerdown', (e) => {
+    // Hanya aktif untuk klik kiri mouse; layar sentuh tetap pakai swipe bawaan
+    if (e.button !== 0) return;
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+
+    const target = e.target instanceof Element ? e.target : null;
+    if (!target) return;
+
+    const board = target.closest('.pp-board');
+    if (!board) return;
+
+    // Jangan ganggu kalau pengguna menekan kolom input/dropdown
+    if (target.closest('input, select, textarea, option')) return;
+
+    // Hanya aktif bila papan memang lebih lebar dari layar
+    if (board.scrollWidth <= board.clientWidth) return;
+
+    drag.active = true;
+    drag.isDragging = false;
+    drag.board = board;
+    drag.startX = e.clientX;
+    drag.startScrollLeft = board.scrollLeft;
+  });
+
+  document.addEventListener('pointermove', (e) => {
+    if (!drag.active || !drag.board) return;
+
+    // Jika data realtime merender ulang papan saat menahan mouse, hentikan aman
+    if (!document.body.contains(drag.board)) {
+      endDrag();
+      return;
+    }
+
+    const dx = e.clientX - drag.startX;
+
+    if (!drag.isDragging) {
+      if (Math.abs(dx) < DRAG_THRESHOLD) return;
+      drag.isDragging = true;
+      drag.board.classList.add('is-dragging');
+
+      // Hapus sorotan teks yang mungkin sempat muncul sebelum melewati threshold
+      const sel = window.getSelection && window.getSelection();
+      if (sel && sel.removeAllRanges) sel.removeAllRanges();
+    }
+
+    e.preventDefault();
+    drag.board.scrollLeft = drag.startScrollLeft - (dx * DRAG_SPEED);
+  });
+
+  document.addEventListener('pointerup', endDrag);
+  document.addEventListener('pointercancel', endDrag);
+  window.addEventListener('blur', endDrag);
+
+  // Cegah efek "menyeret bayangan" bawaan browser di atas papan
+  document.addEventListener('dragstart', (e) => {
+    const target = e.target instanceof Element ? e.target : null;
+    if (target && target.closest('.pp-board')) e.preventDefault();
+  });
+
+  // Tangkap dan batalkan klik kartu yang tidak sengaja tepat setelah selesai menggeser
+  document.addEventListener('click', (e) => {
+    if (!suppressClick) return;
+    const target = e.target instanceof Element ? e.target : null;
+    if (!target || !target.closest('.pp-board')) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    suppressClick = false;
+    clearTimeout(suppressTimer);
+  }, true);
+})();
